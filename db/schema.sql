@@ -329,3 +329,36 @@ begin
     with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
 end
 $$;
+
+-- TEMPORARY (testing only, remove before launch together with src/lib/server/page-views.ts and its call in
+-- src/middleware.ts, then run: drop table if exists page_views;)
+-- One row per page view. `visitor` is a salted hash of the IP address (same visitor = same hash, the address
+-- itself is not stored); the location comes from Vercel's IP lookup (empty in local dev).
+create table if not exists page_views (
+  id          bigint generated always as identity primary key,
+  created_at  timestamptz not null default now(),
+  path        text        not null,
+  status      integer     not null,
+  referrer    text,
+  user_agent  text,
+  is_bot      boolean     not null default false,
+  user_id     uuid,
+  visitor     text,
+  country     text,
+  region      text,
+  city        text,
+  postal_code text,
+  latitude    double precision,
+  longitude   double precision
+);
+create index if not exists page_views_created on page_views (created_at desc);
+-- Read from the user agent: browser (and version), operating system, device type (mobile / tablet / desktop / bot).
+alter table page_views add column if not exists browser         text;
+alter table page_views add column if not exists browser_version text;
+alter table page_views add column if not exists os              text;
+alter table page_views add column if not exists device          text;
+-- 'new' or 'returning': returning when the same visitor (or account) was seen more than 30 minutes earlier.
+alter table page_views add column if not exists visitor_type    text;
+create index if not exists page_views_visitor on page_views (visitor, created_at);
+create index if not exists page_views_user on page_views (user_id, created_at) where user_id is not null;
+alter table page_views enable row level security;

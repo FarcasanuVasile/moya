@@ -2,6 +2,7 @@ import { defineMiddleware } from 'astro:middleware';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import { createSupabase } from './lib/server/supabase';
 import { hasGuestCart, mergeGuestCart } from './lib/server/cart';
+import { logPageView } from './lib/server/page-views';
 
 const SESSION_COOKIE = /(^|;\s*)sb-[^=]*-auth-token/;
 
@@ -39,5 +40,15 @@ export const onRequest = defineMiddleware(async (context, next) => {
       }
     }
   }
-  return next();
+  const response = await next();
+  // TEMPORARY (testing only, remove before launch): see src/lib/server/page-views.ts.
+  try {
+    const userId = SESSION_COOKIE.test(context.request.headers.get('cookie') ?? '')
+      ? ((await context.locals.getUser())?.id ?? null)
+      : null;
+    logPageView(context, response, userId);
+  } catch (err) {
+    console.error('[page-views] logging failed', err);
+  }
+  return response;
 });
