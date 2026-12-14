@@ -1,0 +1,43 @@
+---
+// Quantity + "Add to cart" on the product page (cards have their own one-click button). Only rendered while the shop is open; /cart/add checks that again on the server.
+interface Props {
+  productId: string;
+  productName: string;
+  /** Most that can be ordered (stock, capped). 0 shows "Out of stock" instead of the form. */
+  max: number;
+  /** Page to come back to after adding. */
+  back: string;
+}
+const { productId, productName, max, back } = Astro.props;
+const qtyId = `qty-${productId}`;
+---
+
+{
+  max === 0 ? (
+    <p class="mt-8 font-bold text-red-800">Out of stock</p>
+  ) : (
+    <form method="post" action="/cart/add" data-ajax-cart="add" class="relative z-10 mt-8 flex items-end gap-3">
+      <input type="hidden" name="product_id" value={productId} />
+      <input type="hidden" name="back" value={back} />
+      <div>
+        <label for={qtyId} class="block text-sm font-bold">
+          Quantity<span class="sr-only"> of {productName}</span>
+        </label>
+        <input
+          id={qtyId}
+          name="quantity"
+          type="number"
+          inputmode="numeric"
+          min="1"
+          max={max}
+          value="1"
+          required
+          class="mt-2 w-20 rounded-lg border border-ink/65 bg-white/50 px-2 py-3 text-center hover:border-sage-dark focus:border-sage-dark"
+        />
+      </div>
+      <button type="submit" class="btn">
+        Add to cart<span class="sr-only">: {productName}</span>
+      </button>
+    </form>
+  )
+}

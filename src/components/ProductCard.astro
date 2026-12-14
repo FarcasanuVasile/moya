@@ -1,0 +1,73 @@
+---
+// A product in the grid: square photo, name, price and size, and an Add to cart button (one per click; the
+// amount can be changed in the cart). With the shop off, only the photo and name are rendered: the price is
+// not in the HTML at all.
+import { Image } from 'astro:assets';
+import { formatPrice } from '../lib/products';
+import { maxQuantity } from '../lib/server/cart';
+import { productImageUrl, type Product } from '../lib/server/products';
+
+interface Props {
+  product: Product;
+  shopEnabled: boolean;
+  /** The first cards are visible right away: load them eagerly. */
+  eager?: boolean;
+}
+const { product, shopEnabled, eager = false } = Astro.props;
+const img = productImageUrl(product.image_path);
+const href = `/products/${product.slug}`;
+const max = maxQuantity(product.stock);
+---
+
+<li class="group relative flex flex-col">
+  <div class="aspect-square overflow-hidden rounded-2xl bg-white/50">
+    {
+      img ? (
+        <Image
+          src={img}
+          alt={product.name}
+          width={600}
+          height={600}
+          widths={[300, 600, 900]}
+          sizes="(min-width: 72rem) 270px, (min-width: 64rem) 23vw, (min-width: 48rem) 30vw, 46vw"
+          loading={eager ? 'eager' : 'lazy'}
+          class="size-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none"
+        />
+      ) : (
+        <div class="flex size-full items-center justify-center p-4 text-center font-serif text-lg text-sage" aria-hidden="true">
+          {product.name}
+        </div>
+      )
+    }
+  </div>
+  <h2 class="mt-4 font-serif text-xl leading-snug">
+    <!-- The link covers the whole card (::after), so the photo is clickable too. -->
+    <a href={href} class="text-ink after:absolute after:inset-0 group-hover:text-sage-dark">{product.name}</a>
+  </h2>
+  {
+    shopEnabled && (
+      <>
+        <p class="mt-2 flex items-center justify-between gap-2">
+          <span class="text-lg font-bold">{formatPrice(product.price_cents)}</span>
+          {product.size && <span class="text-sm">{product.size}</span>}
+        </p>
+        <div class="mt-auto pt-4">
+          {max === 0 ? (
+            <p class="rounded-full border-2 border-ink/20 py-2 text-center text-sm font-bold text-red-800">Out of stock</p>
+          ) : (
+            <form method="post" action="/cart/add" data-ajax-cart="add" class="relative z-10">
+              <input type="hidden" name="product_id" value={product.id} />
+              <input type="hidden" name="back" value="/products" />
+              <button
+                type="submit"
+                class="w-full rounded-full border-2 border-sage-dark bg-sage-dark py-2 text-sm font-bold text-white transition-colors hover:border-sand hover:bg-sand hover:text-ink"
+              >
+                Add to cart<span class="sr-only">: {product.name}</span>
+              </button>
+            </form>
+          )}
+        </div>
+      </>
+    )
+  }
+</li>

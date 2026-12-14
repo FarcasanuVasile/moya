@@ -1,0 +1,135 @@
+---
+import AccountLayout from '../../../layouts/AccountLayout.astro';
+import FormMessage from '../../../components/FormMessage.astro';
+import { addressLines, MAX_ADDRESSES } from '../../../lib/addresses';
+import { deleteAddress, getAddresses, setDefaultAddress } from '../../../lib/server/addresses';
+
+const user = await Astro.locals.getUser();
+if (!user) return Astro.redirect('/account/login?next=/account/addresses');
+
+// Make default / delete: small POST forms on each address, then back here (refresh-safe).
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const id = Number(form.get('id'));
+  const intent = form.get('intent');
+  let notice = 'error';
+  if (Number.isSafeInteger(id) && id > 0) {
+    try {
+      if (intent === 'delete' && (await deleteAddress(user.id, id))) notice = 'deleted';
+      if (intent === 'default' && (await setDefaultAddress(user.id, id))) notice = 'default';
+    } catch (err) {
+      console.error('[addresses] update failed', err);
+    }
+  }
+  return Astro.redirect(`/account/addresses?${notice}=1`, 303);
+}
+
+let addresses: Awaited<ReturnType<typeof getAddresses>> = [];
+let loadError = false;
+try {
+  addresses = await getAddresses(user.id);
+} catch (err) {
+  console.error('[addresses] load failed', err);
+  loadError = true;
+}
+
+const params = Astro.url.searchParams;
+const message = params.has('added')
+  ? 'Address added.'
+  : params.has('saved')
+    ? 'Address saved.'
+    : params.has('deleted')
+      ? 'Address deleted.'
+      : params.has('default')
+        ? 'Default address changed.'
+        : '';
+const canAdd = !loadError && addresses.length < MAX_ADDRESSES;
+---
+
+<AccountLayout user={user} current="addresses" title="Your addresses">
+  <div class="rounded-2xl border border-sand bg-white/50 p-8">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <h2 class="text-2xl">My addresses</h2>
+      {canAdd && <a href="/account/addresses/new" class="btn">Add an address</a>}
+    </div>
+
+    {message && <div class="mt-6"><FormMessage kind="success">{message}</FormMessage></div>}
+    {
+      (params.has('error') || loadError) && (
+        <div class="mt-6">
+          <FormMessage>Sorry, something went wrong. Please try again.</FormMessage>
+        </div>
+      )
+    }
+
+    {
+      !loadError && addresses.length === 0 && (
+        <p class="mt-6 leading-relaxed">You haven’t saved a delivery address yet.</p>
+      )
+    }
+
+    {
+      addresses.length > 0 && (
+        <ul class="mt-6 grid gap-6 sm:grid-cols-2">
+          {addresses.map((a) => (
+            <li class="flex flex-col rounded-xl border border-sand bg-white/60 p-6">
+              <div class="flex items-start justify-between gap-3">
+                <p class="font-bold">{a.fullName}</p>
+                {a.isDefault && (
+                  <span class="shrink-0 rounded-full border border-sage-dark px-2.5 py-0.5 text-xs font-semibold text-sage-dark">
+                    Default
+                  </span>
+                )}
+              </div>
+              <address class="mt-2 leading-relaxed not-italic">
+                {addressLines(a).map((line) => (
+                  <>
+                    {line}
+                    <br />
+                  </>
+                ))}
+                {a.phone && <span class="mt-1 block">{a.phone}</span>}
+              </address>
+              <div class="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 pt-5">
+                <a href={`/account/addresses/${a.id}`} class="link" aria-label={`Edit the address of ${a.fullName}, ${a.line1}`}>
+                  Edit
+                </a>
+                {!a.isDefault && (
+                  <form method="post">
+                    <input type="hidden" name="id" value={a.id} />
+                    <button type="submit" name="intent" value="default" class="link cursor-pointer"
+                      aria-label={`Make ${a.line1} my default address`}>
+                      Make default
+                    </button>
+                  </form>
+                )}
+                <form method="post" data-confirm-delete>
+                  <input type="hidden" name="id" value={a.id} />
+                  <button type="submit" name="intent" value="delete"
+                    class="cursor-pointer text-red-800 underline decoration-red-800/40 decoration-2 underline-offset-4 transition-colors hover:decoration-red-800"
+                    aria-label={`Delete the address ${a.line1}`}>
+                    Delete
+                  </button>
+                </form>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+
+    {
+      !canAdd && !loadError && (
+        <p class="mt-6 text-sm">You can keep up to {MAX_ADDRESSES} addresses. Delete one to add another.</p>
+      )
+    }
+  </div>
+</AccountLayout>
+
+<script>
+  document.querySelectorAll('[data-confirm-delete]').forEach((form) =>
+    form.addEventListener('submit', (e) => {
+      if (!confirm('Delete this address?')) e.preventDefault();
+    }),
+  );
+</script>

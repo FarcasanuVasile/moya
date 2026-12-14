@@ -1,0 +1,99 @@
+---
+/**
+ * On/off switch: a real checkbox (role="switch"), so it works with the keyboard and screen readers,
+ * and submits like a checkbox ("on" when checked, missing when not).
+ * The text next to it names it (aria-labelledby) but isn't a <label>: clicking the text does nothing.
+ * Colors: off = warm gray (ink/65, 3.5:1 on cream), on = sage-dark (4.8:1); the white knob also moves.
+ * `sand` is not used for the track: it is too faint (1.75:1) to show a control.
+ */
+import type { HTMLAttributes } from 'astro/types';
+
+type Props = {
+  name: string;
+  label: string;
+  /** Optional line under the label. */
+  description?: string;
+  checked?: boolean;
+  /**
+   * Where the switch sits: before the label (default), at the far right with the text on the left (settings
+   * rows), or under the label like a form field ("top": the label is on top).
+   */
+  position?: 'start' | 'end' | 'top';
+  /** Show the label as a setting's name (larger, bold), e.g. for a settings row. */
+  titleLabel?: boolean;
+  /** Extra words for screen readers only, added to the label (e.g. "(shown in the shop)" after "Status"). */
+  srLabel?: string;
+  /** Words shown beside the switch for each state, e.g. { on: 'Visible', off: 'Hidden' }. They change with it (CSS). */
+  states?: { on: string; off: string };
+} & Omit<HTMLAttributes<'input'>, 'name' | 'type' | 'checked'>;
+
+const {
+  name,
+  label,
+  description,
+  checked = false,
+  position = 'start',
+  titleLabel = false,
+  srLabel,
+  states,
+  id = `toggle-${name}`,
+  ...attrs
+} = Astro.props;
+const labelId = `${id}-label`;
+const descriptionId = description ? `${id}-description` : undefined;
+---
+
+<div
+  class:list={[
+    'flex items-start gap-4',
+    position === 'end' && 'flex-row-reverse justify-between gap-8',
+    position === 'top' && 'flex-col-reverse gap-2',
+  ]}
+>
+  <span class="relative inline-flex shrink-0 items-center gap-3">
+    <input
+      type="checkbox"
+      role="switch"
+      id={id}
+      name={name}
+      checked={checked}
+      aria-labelledby={labelId}
+      aria-describedby={descriptionId}
+      class="peer absolute top-0 left-0 z-10 h-8 w-14 cursor-pointer opacity-0"
+      {...attrs}
+    />
+    <span
+      aria-hidden="true"
+      class="h-8 w-14 rounded-[3px] bg-ink/65 transition-colors peer-checked:bg-sage-dark peer-hover:brightness-110 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-sage-dark peer-disabled:opacity-50"
+    ></span>
+    <span
+      aria-hidden="true"
+      class="pointer-events-none absolute top-1 left-1 size-6 rounded-[2px] bg-white shadow-sm transition-transform peer-checked:translate-x-6 motion-reduce:transition-none"
+    ></span>
+    {
+      /* The state word: direct siblings of the input, so peer-checked can switch them. Screen readers hear
+         the switch's own on/off instead. */
+      states && (
+        <>
+          <span aria-hidden="true" class="min-w-16 text-sm peer-checked:hidden">
+            {states.off}
+          </span>
+          <span aria-hidden="true" class="hidden min-w-16 text-sm peer-checked:inline">
+            {states.on}
+          </span>
+        </>
+      )
+    }
+  </span>
+  <span class:list={[position === 'top' ? '' : titleLabel ? 'pt-0.5' : 'pt-1']}>
+    <!-- Plain text, not a <label>: only the switch itself reacts to clicks. It still names the switch (aria-labelledby). -->
+    <span id={labelId} class:list={['block', titleLabel ? 'text-lg font-bold' : 'font-bold']}>{label}{srLabel && <span class="sr-only"> {srLabel}</span>}</span>
+    {
+      description && (
+        <span id={descriptionId} class:list={['block leading-relaxed', titleLabel ? 'mt-3' : 'mt-1 text-sm']}>
+          {description}
+        </span>
+      )
+    }
+  </span>
+</div>

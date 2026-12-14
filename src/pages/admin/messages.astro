@@ -1,0 +1,142 @@
+---
+// Admin → Messages: what visitors sent through the contact form, newest first.
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import FormMessage from '../../components/FormMessage.astro';
+import { requireAdmin } from '../../lib/server/admin';
+import {
+  deleteContactMessage,
+  getContactMessages,
+  setMessageRead,
+  type ContactMessage,
+} from '../../lib/server/contact-messages';
+
+const admin = await requireAdmin(Astro);
+if (admin instanceof Response) return admin;
+
+const DONE: Record<string, string> = {
+  read: 'Marked as read.',
+  unread: 'Marked as unread.',
+  deleted: 'The message has been deleted.',
+  failed: 'That didn’t work (the message may have been deleted meanwhile). Please try again.',
+};
+
+if (Astro.request.method === 'POST') {
+  const fd = await Astro.request.formData();
+  const intent = fd.get('intent');
+  const id = String(fd.get('id') ?? '');
+  let ok = false;
+  try {
+    if (intent === 'read' || intent === 'unread') ok = await setMessageRead(id, intent === 'read');
+    else if (intent === 'delete') ok = await deleteContactMessage(id);
+  } catch (err) {
+    console.error('[admin] message update failed', err);
+  }
+  const done = ok ? (intent === 'delete' ? 'deleted' : String(intent)) : 'failed';
+  // Back to the same message (it's still there unless it was deleted).
+  return Astro.redirect(`/admin/messages?done=${done}${ok && intent !== 'delete' ? `#message-${id}` : ''}`, 303);
+}
+
+let messages: ContactMessage[] = [];
+let loadError = false;
+try {
+  messages = await getContactMessages();
+} catch (err) {
+  console.error('[admin] messages failed to load', err);
+  loadError = true;
+}
+const unread = messages.filter((m) => !m.readAt).length;
+const doneKey = Astro.url.searchParams.get('done') ?? '';
+const done = DONE[doneKey];
+const date = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'Europe/Amsterdam',
+});
+const replyHref = (m: ContactMessage) =>
+  `mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent('Re: your message to MOYA')}`;
+const smallButton =
+  'rounded-full border border-ink/65 px-4 py-1.5 text-sm font-bold text-ink transition-colors hover:border-sage-dark hover:bg-white';
+---
+
+<AdminLayout current="messages" title="Messages">
+  {
+    done && (
+      <div class="mb-6">
+        <FormMessage kind={doneKey === 'failed' ? 'error' : 'success'}>{done}</FormMessage>
+      </div>
+    )
+  }
+  {loadError && <FormMessage>The messages couldn’t be loaded. Please try again.</FormMessage>}
+  {!loadError && messages.length === 0 && <p>No messages yet. Messages sent through the contact page appear here.</p>}
+  {
+    messages.length > 0 && (
+      <>
+        <p class="mb-6">{unread === 0 ? 'All messages are read.' : `${unread} unread ${unread === 1 ? 'message' : 'messages'}.`}</p>
+        <ul class="space-y-4">
+          {messages.map((m) => (
+            <li
+              id={`message-${m.id}`}
+              class:list={[
+                'scroll-mt-28 rounded-2xl border p-5 sm:p-6',
+                m.readAt ? 'border-sand bg-white/40' : 'border-sage-dark bg-white',
+              ]}
+            >
+              <article aria-labelledby={`message-${m.id}-from`}>
+                <header class="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
+                  <div class="min-w-0">
+                    <h3 id={`message-${m.id}-from`} class="flex flex-wrap items-center gap-2 font-sans text-base font-bold text-ink">
+                      {m.name}
+                      {!m.readAt && (
+                        <span class="rounded-full bg-sage-dark px-2 py-0.5 text-xs font-bold text-white">New</span>
+                      )}
+                    </h3>
+                    <a href={`mailto:${m.email}`} class="link text-sm break-all">
+                      {m.email}
+                    </a>
+                  </div>
+                  <time datetime={m.createdAt.toISOString()} class="text-sm">
+                    {date.format(m.createdAt)}
+                  </time>
+                </header>
+                <p class="mt-4 leading-relaxed break-words whitespace-pre-line">{m.message}</p>
+                <div class="mt-5 flex flex-wrap items-center gap-3">
+                  <a href={replyHref(m)} class="btn px-5 py-1.5 text-sm">
+                    Reply<span class="sr-only"> to {m.name}</span>
+                  </a>
+                  <form method="post">
+                    <input type="hidden" name="id" value={m.id} />
+                    <button type="submit" name="intent" value={m.readAt ? 'unread' : 'read'} class={smallButton}>
+                      {m.readAt ? 'Mark as unread' : 'Mark as read'}
+                    </button>
+                  </form>
+                  <form method="post" data-confirm-delete>
+                    <input type="hidden" name="id" value={m.id} />
+                    <button
+                      type="submit"
+                      name="intent"
+                      value="delete"
+                      class="rounded-full px-3 py-1.5 text-sm font-bold text-red-800 underline underline-offset-4 hover:bg-red-800 hover:text-white hover:no-underline"
+                    >
+                      Delete<span class="sr-only"> the message from {m.name}</span>
+                    </button>
+                  </form>
+                </div>
+              </article>
+            </li>
+          ))}
+        </ul>
+      </>
+    )
+  }
+</AdminLayout>
+
+<script>
+  document.querySelectorAll<HTMLFormElement>('[data-confirm-delete]').forEach((form) =>
+    form.addEventListener('submit', (e) => {
+      if (!confirm('Delete this message for good?')) e.preventDefault();
+    }),
+  );
+</script>

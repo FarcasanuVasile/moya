@@ -1,0 +1,50 @@
+@import 'tailwindcss';
+
+/*
+ * Brand colors. Contrast on the cream background (WCAG AA needs 4.5:1 for normal text, 3:1 for large):
+ *   ink 8.99:1 · sage 3.73:1 (headings / large text only) · sage-dark 4.82:1 (links) · sand 1.75:1 (never for text)
+ *   white on sage-dark 5.7:1 (buttons) · ink on sand 5.15:1 (hover backgrounds)
+ */
+@theme {
+  --color-cream: #f3ebe0; /* page background */
+  --color-ink: #403e3e; /* body text */
+  --color-sage: #6f7d5c; /* headings */
+  --color-sage-dark: #5e6b4d; /* links and buttons: the readable version of sage for small text */
+  --color-sand: #c1b2a4; /* dividers, hover states */
+}
+
+/* Fonts are loaded by Astro (see `fonts` in astro.config.mjs and <Font> in BaseLayout). */
+@theme inline {
+  --font-serif: var(--font-playfair); /* headings */
+  --font-sans: var(--font-lato); /* body text */
+}
+
+@layer base {
+  html {
+    @apply bg-cream text-ink antialiased;
+  }
+  /* Tailwind 4 leaves buttons with the default arrow cursor: show the hand on every clickable button. */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-serif text-sage;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-sage-dark;
+  }
+}
+
+@layer components {
+  /* Links inside running text: underlined so they don't rely on color alone. */
+  .link {
+    @apply text-sage-dark underline decoration-sand decoration-2 underline-offset-4 transition-colors hover:decoration-sage-dark;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center rounded-full bg-sage-dark px-6 py-3 font-semibold text-white transition-colors hover:bg-sand hover:text-ink;
+  }
+}

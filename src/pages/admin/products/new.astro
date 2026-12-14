@@ -1,0 +1,23 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import ProductForm from '../../../components/admin/ProductForm.astro';
+import { requireAdmin } from '../../../lib/server/admin';
+import { emptyProductValues, handleProductPost } from '../../../lib/server/product-form';
+
+const admin = await requireAdmin(Astro);
+if (admin instanceof Response) return admin;
+
+let state = { values: emptyProductValues(), errors: {}, formError: '' };
+if (Astro.request.method === 'POST') {
+  const result = await handleProductPost(Astro);
+  if (result instanceof Response) return result;
+  state = result;
+}
+---
+
+<AdminLayout current="products" title="New product">
+  <a slot="actions" href="/admin/products" class="link">← All products</a>
+  <div class="max-w-2xl">
+    <ProductForm {...state} submitLabel="Add product" />
+  </div>
+</AdminLayout>

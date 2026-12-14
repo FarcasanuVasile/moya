@@ -1,0 +1,100 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+// Team members, in the order shown. Add a member by adding an entry here.
+const TEAM = [
+  {
+    name: 'Dania Sharfi',
+    title: 'Business Development & Brand Concept',
+    text: 'Responsible for developing the business concept, coordinating the business plan and contributing to the brand identity and overall direction of MOYA.',
+  },
+  {
+    name: 'Hayley Mwangangi',
+    title: 'Marketing Strategy',
+    text: 'Responsible for developing the marketing strategy, identifying promotional opportunities and contributing to MOYA’s positioning and communication.',
+  },
+  {
+    name: 'Jaro Ferdinandus',
+    title: 'Financial Planning',
+    text: 'Responsible for financial planning, budget development, cost calculations and financial forecasting.',
+  },
+  {
+    name: 'Daan Nguyen',
+    title: 'Marketing Strategy Support',
+    text: 'Supports the development and evaluation of the marketing strategy and contributes to reviewing marketing decisions.',
+  },
+  {
+    name: 'Mateea Lazar',
+    title: 'Documentation & Compliance',
+    text: 'Responsible for supporting the preparation of business documentation and researching relevant administrative and regulatory requirements.',
+  },
+  {
+    name: 'Zhivoslav Atanasov',
+    title: 'Business Administration & Contracts',
+    text: 'Contributes to business administration, contractual documentation and the organisation of project agreements.',
+  },
+];
+/** "Dania Sharfi" → "DS", shown in the circle while there are no photos. */
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .map((part) => part[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+---
+
+<BaseLayout
+  title="The team"
+  description="The people behind MOYA: a team of International Business students with a shared interest in entrepreneurship, marketing and wellness."
+>
+  <!-- The people behind MOYA -->
+  <section class="mx-auto max-w-3xl px-4 py-20 sm:px-6 md:py-28" aria-labelledby="team-heading">
+    <p class="text-sm font-bold tracking-[0.2em] text-sage-dark uppercase">Meet the team</p>
+    <h1 id="team-heading" class="mt-3 text-4xl leading-tight text-balance sm:text-5xl md:text-6xl">The people behind MOYA</h1>
+    <p class="mt-8 font-serif text-xl leading-relaxed text-sage-dark italic md:text-2xl">
+      Behind every business idea is a team of people who bring different skills, perspectives and ambitions together.
+    </p>
+    <hr class="my-10 w-16 border-sand" />
+    <p class="text-lg leading-relaxed">
+      MOYA was developed by a team of International Business students with a shared interest in entrepreneurship,
+      marketing, business development and the wellness industry. Each team member contributes to a different part of the
+      project, helping turn our initial idea into a business concept.
+    </p>
+  </section>
+
+  <!-- Team members: cards on a lighter band, centred however many there are. -->
+  <section class="border-y border-sand bg-white/40" aria-labelledby="members-heading">
+    <div class="mx-auto max-w-6xl px-4 py-20 sm:px-6 md:py-24">
+      <h2 id="members-heading" class="sr-only">Team members</h2>
+      <ul class="flex flex-wrap justify-center gap-6">
+        {
+          TEAM.map((member) => (
+            <li class="w-full rounded-2xl border border-sand bg-cream p-8 text-center sm:w-[calc(50%-0.75rem)] lg:w-[calc(33.333%-1rem)]">
+              <span
+                class="mx-auto grid size-20 place-items-center rounded-full bg-sage-dark font-serif text-2xl tracking-wider text-white"
+                aria-hidden="true"
+              >
+                {initials(member.name)}
+              </span>
+              <h3 class="mt-6 text-2xl">{member.name}</h3>
+              <p class="mt-1 text-sm font-bold tracking-[0.15em] text-sage-dark uppercase">{member.title}</p>
+              <p class="mt-4 leading-relaxed">{member.text}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <!-- Closing: one centred statement. -->
+  <section class="mx-auto max-w-3xl px-4 py-20 text-center sm:px-6 md:py-28" aria-labelledby="vision-heading">
+    <h2 id="vision-heading" class="text-4xl leading-tight md:text-5xl">One team.<br />One vision.</h2>
+    <hr class="mx-auto my-10 w-16 border-sand" />
+    <p class="mx-auto max-w-2xl text-lg leading-relaxed">
+      We believe that building a business requires collaboration, creativity and continuous learning. MOYA represents our
+      collective effort to turn research, ideas and individual skills into a business with potential for further
+      development.
+    </p>
+  </section>
+</BaseLayout>

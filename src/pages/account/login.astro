@@ -1,0 +1,62 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import AuthCard from '../../components/AuthCard.astro';
+import FormField from '../../components/FormField.astro';
+import FormMessage from '../../components/FormMessage.astro';
+import { LIMITS, text } from '../../lib/account';
+import { GENERIC_ERROR, authErrorMessage, safeNext } from '../../lib/server/supabase';
+
+const next = safeNext(Astro.url.searchParams.get('next'));
+if (await Astro.locals.getUser()) return Astro.redirect(next);
+
+let formError =
+  Astro.url.searchParams.get('error') === 'confirm'
+    ? 'That confirmation link has expired or was already used. Try logging in; if that fails, register again.'
+    : '';
+let email = '';
+
+if (Astro.request.method === 'POST') {
+  const fd = await Astro.request.formData();
+  email = text(fd.get('email'), LIMITS.email).toLowerCase();
+  const password = String(fd.get('password') ?? '');
+  if (!email || !password) formError = 'Please enter your email and password.';
+  else {
+    try {
+      const { error } = await Astro.locals.supabase().auth.signInWithPassword({ email, password });
+      if (!error) return Astro.redirect(safeNext(fd.get('next')), 303);
+      formError = authErrorMessage(error);
+    } catch (err) {
+      console.error('[auth] signIn failed', err);
+      formError = GENERIC_ERROR;
+    }
+  }
+  if (formError) Astro.response.status = 400;
+}
+---
+
+<BaseLayout title="Log in" description="Log in to your Moya account." noindex>
+  <AuthCard title="Log in">
+    <form method="post" class="mt-8 space-y-6">
+      {formError && <FormMessage>{formError}</FormMessage>}
+      <input type="hidden" name="next" value={next} />
+      <FormField label="Email" name="email" type="email" autocomplete="email" required maxlength={LIMITS.email} value={email} />
+      <div>
+        <FormField label="Password" name="password" type="password" autocomplete="current-password" required />
+        <p class="mt-2 text-right text-sm">
+          <a href="/account/forgot-password" class="link">
+            Forgot your password?
+          </a>
+        </p>
+      </div>
+      <button type="submit" class="btn w-full">
+        Log in
+      </button>
+    </form>
+    <p class="mt-8 text-center">
+      New to Moya?{' '}
+      <a href="/account/register" class="link">
+        Create an account
+      </a>
+    </p>
+  </AuthCard>
+</BaseLayout>

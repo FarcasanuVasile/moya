@@ -1,0 +1,15 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+Astro.response.status = 404;
+---
+
+<BaseLayout title="Page not found" description="This page doesn’t exist." noindex>
+  <section class="mx-auto max-w-xl px-4 py-24 text-center sm:px-6">
+    <h1 class="text-4xl md:text-5xl">Page not found</h1>
+    <p class="mt-4 text-lg leading-relaxed">Sorry, this page doesn’t exist, or it has moved.</p>
+    <p class="mt-8">
+      <a href="/" class="btn">Back to the homepage</a>
+    </p>
+  </section>
+</BaseLayout>

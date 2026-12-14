@@ -1,0 +1,410 @@
+---
+// Create / edit form for a product. The page handles the POST (see handleProductPost).
+import FormField from '../FormField.astro';
+import FormMessage from '../FormMessage.astro';
+import Toggle from '../Toggle.astro';
+import { DETAIL_FIELDS, INFO_LIMITS, MAX_PHOTOS, MAX_UPLOAD_BYTES, PRODUCT_LIMITS, BENEFIT_LIMITS, USAGE_LIMITS, USAGE_SUGGESTIONS, type ProductErrors, type ProductFormValues } from '../../lib/products';
+
+interface Props {
+  values: ProductFormValues;
+  errors: ProductErrors;
+  formError?: string;
+  /** The product's current photos in order, when editing. */
+  photos?: { id: string; url: string | null }[];
+  submitLabel: string;
+}
+const { values, errors, formError, photos: saved = [], submitLabel } = Astro.props;
+const hasErrors = Object.keys(errors).length > 0;
+
+// After a failed save, show the photos in the order the admin had chosen, with their removals ticked.
+const rank = (id: string) => (values.photoOrder.includes(id) ? values.photoOrder.indexOf(id) : values.photoOrder.length);
+const photos = [...saved].sort((a, b) => rank(a.id) - rank(b.id));
+const removing = new Set(values.removePhotos);
+const mainId = photos.find((p) => !removing.has(p.id))?.id;
+const imagesHint = errors.images ? 'field-images-error' : 'images-hint';
+
+// How to use: the saved rows plus one empty row (without JavaScript, that's how another one is added).
+const usageRows = values.usage.length < USAGE_LIMITS.items ? [...values.usage, { title: '', text: '' }] : values.usage;
+const benefitRows = values.benefits.length < BENEFIT_LIMITS.items ? [...values.benefits, ''] : values.benefits;
+const usageField =
+  'mt-1 w-full rounded-lg border border-ink/65 bg-white/50 px-3 py-2 text-base text-ink transition-colors placeholder:text-ink/55 hover:border-sage-dark focus:border-sage-dark focus:bg-white/80 focus:outline-none focus-visible:outline-2';
+---
+
+<form method="post" enctype="multipart/form-data" class="space-y-6" novalidate data-product-form>
+  {formError && <FormMessage>{formError}</FormMessage>}
+  {
+    hasErrors && (
+      <p role="alert" class="sr-only">
+        Please correct the highlighted fields.
+      </p>
+    )
+  }
+
+  <FormField label="Name" name="name" required maxlength={PRODUCT_LIMITS.name} value={values.name} error={errors.name} />
+
+  <div class="grid gap-6 sm:grid-cols-2">
+    <FormField
+      label="Price (€)"
+      name="price"
+      inputmode="decimal"
+      required
+      placeholder="12.50"
+      value={values.price}
+      error={errors.price}
+    />
+    <FormField label="In stock" name="stock" type="number" min="0" step="1" required value={values.stock} error={errors.stock} />
+  </div>
+
+  <FormField
+    label="Description"
+    name="description"
+    multiline
+    rows={6}
+    maxlength={PRODUCT_LIMITS.description}
+    value={values.description}
+    error={errors.description}
+  />
+
+  <fieldset>
+    <legend class="font-bold">Details</legend>
+    <p class="mt-1 text-sm">Shown in the “Details” section of the product page. Leave empty what doesn’t apply.</p>
+    <div class="mt-2 grid gap-6 sm:grid-cols-2">
+      {
+        DETAIL_FIELDS.map((f) => (
+          <FormField label={f.label} name={f.key} maxlength={INFO_LIMITS.detail} placeholder={`e.g. ${f.placeholder}`} value={values.info[f.key]} />
+        ))
+      }
+    </div>
+  </fieldset>
+
+  <fieldset aria-describedby={errors.benefits ? 'benefits-error' : 'benefits-hint'} data-repeat data-max={BENEFIT_LIMITS.items}>
+    <legend class="font-bold">Benefits and characteristics</legend>
+    <p id="benefits-hint" class="mt-1 text-sm">One short line each, shown as a list with check marks. Leave a row empty to skip it.</p>
+    {
+      errors.benefits && (
+        <p id="benefits-error" class="mt-2 text-sm text-red-800">
+          {errors.benefits}
+        </p>
+      )
+    }
+    <ol class="mt-3 space-y-3" data-repeat-list>
+      {
+        benefitRows.map((b) => (
+          <li class="flex items-end gap-3" data-repeat-row>
+            <label class="block min-w-0 flex-1 text-sm font-bold">
+              <span class="sr-only">Benefit or characteristic</span>
+              <input name="benefit" maxlength={BENEFIT_LIMITS.text} placeholder="e.g. Calming floral aroma" value={b} class={usageField} />
+            </label>
+            <button type="button" class="rounded-full px-3 py-2 text-sm font-bold text-red-800 underline underline-offset-4 hover:bg-white" hidden data-repeat-remove>
+              Remove
+            </button>
+          </li>
+        ))
+      }
+    </ol>
+    <button type="button" class="mt-3 rounded-full border border-ink/65 px-4 py-1.5 text-sm font-bold hover:border-sage-dark hover:bg-white" hidden data-repeat-add>
+      + Add a line
+    </button>
+  </fieldset>
+
+  <fieldset aria-describedby={errors.usage ? 'usage-error' : 'usage-hint'} data-repeat data-max={USAGE_LIMITS.items}>
+    <legend class="font-bold">How to use</legend>
+    <p id="usage-hint" class="mt-1 text-sm">
+      Each way to use it has a title and a short description, shown as “Diffuser: Add the recommended amount…”. Leave a
+      row empty to skip it.
+    </p>
+    {
+      errors.usage && (
+        <p id="usage-error" class="mt-2 text-sm text-red-800">
+          {errors.usage}
+        </p>
+      )
+    }
+    <datalist id="usage-titles">{USAGE_SUGGESTIONS.map((t) => <option value={t} />)}</datalist>
+    <ol class="mt-3 space-y-3" data-repeat-list>
+      {
+        usageRows.map((u) => (
+          <li class="grid gap-3 rounded-xl border border-sand bg-white/40 p-3 sm:grid-cols-[11rem_1fr_auto] sm:items-start" data-repeat-row>
+            <label class="block text-sm font-bold">
+              Title
+              <input name="usage_title" list="usage-titles" maxlength={USAGE_LIMITS.title} placeholder="e.g. Diffuser" value={u.title} class={usageField} />
+            </label>
+            <label class="block text-sm font-bold">
+              Description
+              <textarea name="usage_text" rows="2" maxlength={USAGE_LIMITS.text} placeholder="e.g. Add the recommended amount to your diffuser." class={usageField}>{u.text}</textarea>
+            </label>
+            <button type="button" class="self-end rounded-full px-3 py-2 text-sm font-bold text-red-800 underline underline-offset-4 hover:bg-white sm:mt-6" hidden data-repeat-remove>
+              Remove
+            </button>
+          </li>
+        ))
+      }
+    </ol>
+    <button type="button" class="mt-3 rounded-full border border-ink/65 px-4 py-1.5 text-sm font-bold hover:border-sage-dark hover:bg-white" hidden data-repeat-add>
+      + Add a way to use
+    </button>
+  </fieldset>
+
+  <div>
+    <FormField
+      label="Product information"
+      name="packaging"
+      multiline
+      rows={4}
+      maxlength={INFO_LIMITS.packaging}
+      placeholder="e.g. Reusable glass bottle"
+      value={values.info.packaging}
+      aria-describedby="packaging-hint"
+    />
+    <p id="packaging-hint" class="mt-2 text-sm">Shown as the last section of the product page; a blank line starts a new paragraph. Leave empty to show nothing.</p>
+  </div>
+
+  <fieldset>
+    <legend class="font-bold">Photos</legend>
+    {
+      photos.length > 0 && (
+        <>
+          <p id="photos-hint" class="mt-1 text-sm">
+            The first photo is the main one, shown in the shop list and when the page is shared.
+          </p>
+          <ul class="mt-3 flex flex-wrap gap-4" data-photo-list aria-describedby="photos-hint">
+            {photos.map((photo, i) => (
+              <li class="w-32 has-checked:opacity-60" data-photo>
+                <input type="hidden" name="photo_order" value={photo.id} />
+                <div class="relative">
+                  {photo.url ? (
+                    <img src={photo.url} alt={`Photo ${i + 1}`} class="aspect-square w-full rounded-lg border border-sand object-cover" data-photo-img />
+                  ) : (
+                    <div class="aspect-square w-full rounded-lg border border-sand bg-white/50" />
+                  )}
+                  <span
+                    class="absolute top-2 left-2 rounded-full bg-sage-dark px-2 py-0.5 text-xs font-bold text-white"
+                    hidden={photo.id !== mainId}
+                    data-main-badge
+                  >
+                    Main
+                  </span>
+                </div>
+                <div class="mt-2 flex gap-2" hidden data-move-buttons>
+                  <button type="button" class="photo-move" data-move="-1" aria-label={`Move photo ${i + 1} earlier`}>
+                    ←
+                  </button>
+                  <button type="button" class="photo-move" data-move="1" aria-label={`Move photo ${i + 1} later`}>
+                    →
+                  </button>
+                </div>
+                <label class="mt-2 flex items-center gap-2 text-sm">
+                  <input type="checkbox" name="remove_photo" value={photo.id} checked={removing.has(photo.id)} class="size-4 accent-sage-dark" />
+                  Remove
+                </label>
+              </li>
+            ))}
+          </ul>
+          <p class="sr-only" aria-live="polite" data-photo-status />
+        </>
+      )
+    }
+    <label for="field-images" class="mt-4 block">{photos.length ? 'Add more photos' : 'Choose photos'}</label>
+    <input
+      id="field-images"
+      name="images"
+      type="file"
+      multiple
+      accept="image/jpeg,image/png,image/webp"
+      aria-invalid={errors.images ? 'true' : undefined}
+      aria-describedby={imagesHint}
+      data-max-bytes={MAX_UPLOAD_BYTES}
+      class="mt-2 block w-full text-sm file:mr-4 file:rounded-full file:border-0 file:bg-sage-dark file:px-4 file:py-2 file:font-semibold file:text-white hover:file:bg-sand hover:file:text-ink"
+    />
+    <ul class="mt-3 flex flex-wrap gap-3" data-new-previews aria-label="New photos"></ul>
+    <p id="field-images-error" class="mt-2 text-sm text-red-800" role="alert" hidden={!errors.images} data-images-error>
+      {errors.images}
+    </p>
+    <p id="images-hint" class="mt-2 text-sm" hidden={!!errors.images} data-images-hint>
+      JPEG, PNG or WebP, up to {MAX_PHOTOS} photos. You can choose several at once; new photos go after the current ones.
+    </p>
+  </fieldset>
+
+  <Toggle
+    name="is_visible"
+    label="Status"
+    srLabel="(shown in the shop)"
+    states={{ on: 'Visible', off: 'Hidden' }}
+    position="top"
+    checked={values.isVisible}
+  />
+
+  <div class="flex flex-wrap items-center gap-6 pt-2">
+    <button type="submit" class="btn">{submitLabel}</button>
+    <a href="/admin/products" class="link">Cancel</a>
+  </div>
+</form>
+
+<style>
+  .photo-move {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 1px solid color-mix(in srgb, var(--color-ink) 65%, transparent);
+    border-radius: 9999px;
+    background: white;
+  }
+  .photo-move:hover:not(:disabled) {
+    background: var(--color-sand);
+  }
+  .photo-move:disabled {
+    opacity: 0.35;
+  }
+</style>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('[data-product-form]');
+
+  // --- Existing photos: reorder with the arrow buttons; the first one not removed is the main photo. ---
+  const list = form?.querySelector<HTMLUListElement>('[data-photo-list]');
+  const status = form?.querySelector<HTMLElement>('[data-photo-status]');
+  const items = () => [...(list?.querySelectorAll<HTMLLIElement>('[data-photo]') ?? [])];
+  const refresh = () => {
+    const all = items();
+    const main = all.find((li) => !li.querySelector<HTMLInputElement>('input[name=remove_photo]')!.checked);
+    all.forEach((li, i) => {
+      li.querySelector<HTMLElement>('[data-main-badge]')!.hidden = li !== main;
+      li.querySelector('[data-photo-img]')?.setAttribute('alt', `Photo ${i + 1}`);
+      const [earlier, later] = li.querySelectorAll<HTMLButtonElement>('[data-move]');
+      earlier.disabled = i === 0;
+      later.disabled = i === all.length - 1;
+      earlier.setAttribute('aria-label', `Move photo ${i + 1} earlier`);
+      later.setAttribute('aria-label', `Move photo ${i + 1} later`);
+    });
+  };
+  if (list) {
+    list.querySelectorAll<HTMLElement>('[data-move-buttons]').forEach((el) => (el.hidden = false));
+    refresh();
+    list.addEventListener('change', refresh);
+    list.addEventListener('click', (e) => {
+      const button = (e.target as Element).closest<HTMLButtonElement>('[data-move]');
+      if (!button) return;
+      const li = button.closest<HTMLLIElement>('[data-photo]')!;
+      const step = Number(button.dataset.move);
+      const all = items();
+      const target = all[all.indexOf(li) + step];
+      if (!target) return;
+      if (step < 0) target.before(li);
+      else target.after(li);
+      refresh();
+      const position = items().indexOf(li) + 1;
+      if (status) status.textContent = `Photo moved to position ${position}${position === 1 ? ', the main photo' : ''}.`;
+      // Keep focus on the arrow that was used, or the other one if it is now disabled.
+      const buttons = li.querySelectorAll<HTMLButtonElement>('[data-move]');
+      (button.disabled ? buttons[step < 0 ? 1 : 0] : button).focus();
+    });
+  }
+
+  // --- Repeatable rows (Benefits, How to use): Add and Remove buttons. Without JavaScript there is always one
+  // empty row to fill in, so one more can be added per save. ---
+  form?.querySelectorAll<HTMLElement>('[data-repeat]').forEach((group) => {
+    const list = group.querySelector<HTMLOListElement>('[data-repeat-list]');
+    const add = group.querySelector<HTMLButtonElement>('[data-repeat-add]');
+    if (!list || !add) return;
+    const max = Number(group.dataset.max) || 10;
+    const rows = () => [...list.querySelectorAll<HTMLLIElement>('[data-repeat-row]')];
+    const fields = (row: Element) => [...row.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea')];
+    const refresh = () => {
+      const all = rows();
+      all.forEach((row) => (row.querySelector<HTMLButtonElement>('[data-repeat-remove]')!.hidden = all.length === 1));
+      add.hidden = all.length >= max;
+    };
+    // Keep the empty row only when it's the only one: the Add button replaces it.
+    const last = rows().at(-1);
+    if (rows().length > 1 && last && fields(last).every((f) => !f.value.trim())) last.remove();
+    add.addEventListener('click', () => {
+      const row = rows()[0]?.cloneNode(true) as HTMLLIElement | undefined;
+      if (!row) return;
+      fields(row).forEach((f) => (f.value = ''));
+      list.append(row);
+      refresh();
+      fields(row)[0]?.focus();
+    });
+    list.addEventListener('click', (e) => {
+      const button = (e.target as Element).closest('[data-repeat-remove]');
+      if (!button) return;
+      const row = button.closest<HTMLLIElement>('[data-repeat-row]')!;
+      const next = row.nextElementSibling ?? row.previousElementSibling;
+      row.remove();
+      refresh();
+      ((next && fields(next)[0]) || add).focus();
+    });
+    refresh();
+  });
+
+  // --- New photos: shrink each to at most 2000 px before upload, so phone photos stay small. ---
+  // Without JavaScript the original files are sent, and the server refuses any that are too large.
+  const MAX_SIDE = 2000;
+  const input = form?.querySelector<HTMLInputElement>('input[name=images]');
+  const previews = form?.querySelector<HTMLUListElement>('[data-new-previews]');
+  const errorEl = form?.querySelector<HTMLElement>('[data-images-error]');
+  const hintEl = form?.querySelector<HTMLElement>('[data-images-hint]');
+  const submit = form?.querySelector<HTMLButtonElement>('button[type=submit]');
+
+  const showError = (message: string) => {
+    if (!errorEl || !hintEl || !input) return;
+    errorEl.textContent = message;
+    errorEl.hidden = !message;
+    hintEl.hidden = !!message;
+    input.setAttribute('aria-describedby', message ? 'field-images-error' : 'images-hint');
+    if (message) input.setAttribute('aria-invalid', 'true');
+    else input.removeAttribute('aria-invalid');
+  };
+
+  async function shrink(file: File): Promise<File> {
+    if (!file.type.startsWith('image/')) return file;
+    try {
+      const bitmap = await createImageBitmap(file);
+      const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+      if (scale === 1 && file.size < 1.5 * 1024 * 1024) return file;
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(bitmap.width * scale);
+      canvas.height = Math.round(bitmap.height * scale);
+      canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      // PNGs may have transparency: keep them as WebP. Photos become JPEG.
+      const type = file.type === 'image/png' ? 'image/webp' : 'image/jpeg';
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, 0.85));
+      if (!blob) return file;
+      return new File([blob], file.name.replace(/\.\w+$/, '') + (type === 'image/webp' ? '.webp' : '.jpg'), { type });
+    } catch {
+      return file; // Keep the original; the server will say if it's too large.
+    }
+  }
+
+  input?.addEventListener('change', async () => {
+    const chosen = [...(input.files ?? [])];
+    previews?.replaceChildren();
+    showError('');
+    if (!chosen.length) return;
+    if (submit) submit.disabled = true;
+    const files = await Promise.all(chosen.map(shrink));
+    if (submit) submit.disabled = false;
+
+    const total = files.reduce((sum, f) => sum + f.size, 0);
+    if (total > Number(input.dataset.maxBytes)) {
+      input.value = '';
+      showError('These photos are too large to send together. Please choose fewer, save, then add the rest.');
+      return;
+    }
+    const dt = new DataTransfer();
+    files.forEach((f) => dt.items.add(f));
+    input.files = dt.files;
+
+    for (const f of files) {
+      const li = document.createElement('li');
+      const img = document.createElement('img');
+      img.src = URL.createObjectURL(f);
+      img.alt = f.name;
+      img.className = 'size-20 rounded-lg border border-sand object-cover';
+      img.onload = () => URL.revokeObjectURL(img.src);
+      li.append(img);
+      previews?.append(li);
+    }
+  });
+</script>

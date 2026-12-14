@@ -1,0 +1,9 @@
+---
+import { ADMIN_TABS } from '../../config/admin';
+import { requireAdmin } from '../../lib/server/admin';
+
+// /admin opens the first tab. Checked first, so non-admins still get "page not found".
+const admin = await requireAdmin(Astro);
+if (admin instanceof Response) return admin;
+return Astro.redirect(ADMIN_TABS[0].href);
+---

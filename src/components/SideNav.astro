@@ -1,0 +1,52 @@
+---
+// Menu on the left of the account and admin pages (a row above the content on phones): icon + text links.
+// No hover or selected styling; the current page is marked with aria-current for screen readers.
+import Icon, { type IconName } from './Icon.astro';
+
+interface Props {
+  /** Name of the menu for screen readers, e.g. "Account". */
+  label: string;
+  links: readonly { key: string; href: string; label: string; icon: IconName }[];
+  current: string;
+  /** Adds a "Sign out" button at the end. */
+  signOut?: boolean;
+  /** A number beside a link (e.g. unread messages), by link key, with its screen reader text. Hidden at 0. */
+  counts?: Record<string, { count: number; label: string }>;
+}
+const { label, links, current, signOut = false, counts = {} } = Astro.props;
+const item = 'flex w-full items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 text-left text-sage-dark';
+---
+
+<nav aria-label={label} class="self-start rounded-2xl border border-sand bg-white/50 p-3">
+  <ul class="flex gap-1 overflow-x-auto md:flex-col">
+    {
+      links.map((l) => (
+        <li>
+          <a href={l.href} aria-current={l.key === current ? 'page' : undefined} class={item}>
+            <Icon name={l.icon} />
+            {l.label}
+            {counts[l.key]?.count > 0 && (
+              <span class="ml-auto rounded-full bg-sage-dark px-2 py-0.5 text-xs font-bold text-white">
+                {counts[l.key].count}
+                <span class="sr-only"> {counts[l.key].label}</span>
+              </span>
+            )}
+          </a>
+        </li>
+      ))
+    }
+    {
+      signOut && (
+        <li>
+          {/* A form, not a link: signing out changes something, so it's a POST (a link elsewhere can't sign people out). */}
+          <form method="post" action="/account/logout">
+            <button type="submit" class={item}>
+              <Icon name="sign-out" />
+              Sign out
+            </button>
+          </form>
+        </li>
+      )
+    }
+  </ul>
+</nav>

@@ -1,0 +1,17 @@
+---
+// An order's status as a small badge. Cancelled is gray, everything else sage-dark.
+import { STATUS_LABELS, type OrderStatus } from '../lib/orders';
+interface Props {
+  status: OrderStatus;
+}
+const { status } = Astro.props;
+---
+
+<span
+  class:list={[
+    'inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap',
+    status === 'cancelled' ? 'border-ink/65 text-ink' : 'border-sage-dark text-sage-dark',
+  ]}
+>
+  {STATUS_LABELS[status]}
+</span>

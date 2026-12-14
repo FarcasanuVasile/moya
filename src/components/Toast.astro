@@ -1,0 +1,31 @@
+---
+// Pop-up messages (e.g. "Added Lavender Oil to your cart"), top right below the header, listed one under
+// another when there are several. Announced by screen readers.
+// Also loads the cart script, which makes the cart forms work without reloading the page.
+---
+
+<div
+  id="toast-region"
+  aria-live="polite"
+  class="pointer-events-none fixed inset-x-4 top-24 z-50 flex flex-col items-end gap-2 sm:inset-x-auto sm:right-6 sm:w-96"
+>
+</div>
+
+<template id="toast-template">
+  <div
+    class="pointer-events-auto flex w-full items-center gap-4 rounded-lg border bg-cream p-4 shadow-lg transition-opacity duration-300"
+    data-toast
+  >
+    <p class="flex-1" data-toast-text></p>
+    <a href="/cart" class="link shrink-0 font-bold" data-toast-link hidden>View cart</a>
+    <button type="button" class="-m-2 shrink-0 p-2 text-ink/80 hover:text-ink" aria-label="Close message" data-toast-close>
+      <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M6 6l12 12M18 6L6 18"></path>
+      </svg>
+    </button>
+  </div>
+</template>
+
+<script>
+  import '../scripts/cart';
+</script>

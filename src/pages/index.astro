@@ -1,0 +1,177 @@
+---
+import { Image } from 'astro:assets';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { site } from '../config/site';
+import { getShopProducts, productImageUrl, type Product } from '../lib/server/products';
+import { getShopSettings } from '../lib/server/settings';
+
+// The four oils on the homepage, each linked to its product page when a visible product has that name.
+const OILS = [
+  { name: 'Lavender', text: 'A distinctive floral and herbal aroma.', tint: '#ddd3e6' },
+  { name: 'Rosemary', text: 'A fresh, green and herbal scent.', tint: '#e2e3cf' },
+  { name: 'Peppermint', text: 'A cool, fresh and minty aroma.', tint: '#cfe3df' },
+  { name: 'Eucalyptus', text: 'A crisp, fresh and distinctive scent.', tint: '#d3e0d6' },
+];
+// While the shop is off nothing may hint at selling, so the button doesn't say "Shop".
+const { shopEnabled } = await getShopSettings();
+let products: Product[] = [];
+try {
+  products = await getShopProducts();
+} catch (err) {
+  console.error('[home] loading products failed', err);
+}
+// Social accounts; TikTok appears once its handle is set in src/config/site.ts.
+const socials = [
+  { name: 'Instagram', ...site.instagram },
+  { name: 'TikTok', ...site.tiktok },
+].filter((s) => s.handle);
+const oils = OILS.map((oil) => {
+  const product = products.find((p) => p.name.toLowerCase().includes(oil.name.toLowerCase()));
+  return {
+    ...oil,
+    href: product ? `/products/${product.slug}` : '/products',
+    img: product ? productImageUrl(product.image_path) : null,
+  };
+});
+---
+
+<BaseLayout description="Discover the simplicity of nature with MOYA: a carefully selected collection of French essential oils for your everyday rituals.">
+  <!-- Intro -->
+  <section class="mx-auto max-w-3xl px-4 py-20 text-center sm:px-6 md:py-28" aria-labelledby="intro-heading">
+    <h1 id="intro-heading" class="text-4xl leading-tight text-balance sm:text-5xl md:text-6xl">Wellness starts with a single breath</h1>
+    <p class="mt-6 font-serif text-xl text-balance text-sage-dark italic md:text-2xl">Discover the simplicity of nature with MOYA.</p>
+    <hr class="mx-auto my-10 w-16 border-sand" />
+    <div class="mx-auto max-w-2xl space-y-5 text-lg leading-relaxed">
+      <p>
+        We believe that small moments can make a difference in everyday life. Inspired by nature and the idea of mindful
+        living. We will introduce to you a carefully selected collection of French essential oils designed to become part
+        of your everyday rituals.
+      </p>
+      <p>
+        From refreshing aromas to calming scents, explore our collection and find the fragrance that suits your
+        preferences.
+      </p>
+    </div>
+  </section>
+
+  <!-- Collection: the story on the left, the four oils on the right (stacked on phones). -->
+  <section class="border-y border-sand bg-white/40" aria-labelledby="collection-heading">
+    <div class="mx-auto grid max-w-6xl gap-12 px-4 py-20 sm:px-6 md:py-24 lg:grid-cols-2 lg:items-center lg:gap-16">
+      <div>
+        <p class="text-sm font-bold tracking-[0.2em] text-sage-dark uppercase">A little moment for yourself</p>
+        <h2 id="collection-heading" class="mt-3 text-4xl leading-tight md:text-5xl">Explore our collection.</h2>
+        <div class="mt-6 space-y-5 text-lg leading-relaxed">
+          <p>Life can be busy. Sometimes, the simplest things make a moment feel special.</p>
+          <p>
+            At MOYA, we believe in making room for the little things. A familiar scent, a peaceful environment or a moment to
+            slow down.
+          </p>
+          <p>
+            Our essential oil collection is created around the idea of bringing nature-inspired fragrances into everyday
+            spaces and routines.
+          </p>
+          <p>Discover our four selected oils and find your favourite.</p>
+        </div>
+        <a href="/products" class="btn mt-8">{shopEnabled ? 'Shop' : 'Explore'} our essential oils</a>
+      </div>
+
+      <div>
+        <h3 class="text-sm font-bold tracking-[0.2em] text-sage-dark uppercase font-sans">Discover our collection</h3>
+        <ul class="mt-5 grid grid-cols-2 gap-4 sm:gap-6">
+          {
+            oils.map((oil) => (
+              <li class="group relative">
+                <div class="aspect-square overflow-hidden rounded-2xl" style={`background-color: ${oil.tint}`}>
+                  {oil.img ? (
+                    <Image
+                      src={oil.img}
+                      alt=""
+                      width={500}
+                      height={500}
+                      widths={[250, 500, 750]}
+                      sizes="(min-width: 64rem) 260px, 45vw"
+                      class="size-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none"
+                    />
+                  ) : (
+                    <div class="flex size-full items-center justify-center text-sage-dark" aria-hidden="true">
+                      <!-- Drop -->
+                      <svg viewBox="0 0 24 24" class="size-12 transition-transform duration-500 group-hover:scale-110 motion-reduce:transition-none" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 3c3.5 4.5 6 8 6 11a6 6 0 0 1-12 0c0-3 2.5-6.5 6-11z" />
+                        <path d="M9 15a3 3 0 0 0 3 3" />
+                      </svg>
+                    </div>
+                  )}
+                </div>
+                <h4 class="mt-3 font-serif text-xl">
+                  <a href={oil.href} class="text-ink after:absolute after:inset-0 group-hover:text-sage-dark">{oil.name}</a>
+                </h4>
+                <p class="mt-1 text-sm leading-relaxed">{oil.text}</p>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Philosophy: heading on the left, text on the right (stacked on phones). -->
+  <section class="mx-auto max-w-6xl px-4 py-20 sm:px-6 md:py-28" aria-labelledby="philosophy-heading">
+    <div class="grid gap-8 md:grid-cols-5 md:gap-16">
+      <div class="md:col-span-2">
+        <p class="text-sm font-bold tracking-[0.2em] text-sage-dark uppercase">Our philosophy</p>
+        <h2 id="philosophy-heading" class="mt-3 text-4xl leading-tight md:text-5xl">
+          Nature-inspired.<br />Purposeful.<br />Simple.
+        </h2>
+      </div>
+      <div class="space-y-5 text-lg leading-relaxed md:col-span-3 md:border-l md:border-sand md:pt-9 md:pl-12">
+        <p>
+          We believe that wellness does not have to be complicated. MOYA is built around simplicity, product transparency
+          and the appreciation of everyday moments.
+        </p>
+        <p>Our goal is to create an accessible brand that connects nature-inspired fragrances with modern lifestyles.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Stay connected: social links on a sage band, the last section before the footer. -->
+  <section class="bg-sage-dark text-white" aria-labelledby="connect-heading">
+    <div class="mx-auto max-w-3xl px-4 py-20 text-center sm:px-6 md:py-24">
+      <p class="text-sm font-bold tracking-[0.2em] uppercase">Stay connected</p>
+      <h2 id="connect-heading" class="mt-3 text-3xl leading-tight text-balance text-cream md:text-4xl">
+        Discover MOYA, explore our products and follow our journey.
+      </h2>
+      <p class="mx-auto mt-6 max-w-xl text-lg leading-relaxed">
+        Follow us on {socials.map((s) => s.name).join(" and ")} for product introductions, updates and inspiration.
+      </p>
+      <ul class="mt-10 flex flex-wrap justify-center gap-4">
+        {
+          socials.map((s) => (
+            <li>
+              <a
+                href={s.url}
+                target="_blank"
+                rel="noopener"
+                class="inline-flex items-center gap-2.5 rounded-full border-2 border-white px-6 py-3 font-bold transition-colors hover:bg-cream hover:text-ink focus-visible:outline-white"
+              >
+                {s.name === 'Instagram' ? (
+                  <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                    <rect x="3" y="3" width="18" height="18" rx="5" />
+                    <circle cx="12" cy="12" r="4" />
+                    <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+                  </svg>
+                ) : (
+                  <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5" />
+                    <path d="M14 3c.5 2.8 2.4 4.6 5 4.8" />
+                  </svg>
+                )}
+                <span><span class="sr-only">{s.name}: </span>@{s.handle}</span>
+                <span class="sr-only">(opens in a new tab)</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+</BaseLayout>

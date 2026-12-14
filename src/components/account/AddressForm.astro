@@ -1,0 +1,96 @@
+---
+// Add / edit a delivery address. Works without JavaScript; the server checks everything again.
+import FormField from '../FormField.astro';
+import FormMessage from '../FormMessage.astro';
+import Toggle from '../Toggle.astro';
+import { ADDRESS_LIMITS, countryOptions, type AddressErrors, type AddressValues } from '../../lib/addresses';
+
+interface Props {
+  values: AddressValues;
+  errors: AddressErrors;
+  formError?: string;
+  submitLabel: string;
+  /** Hide the default switch when this address already is the default (it stays so until another is chosen). */
+  isCurrentDefault?: boolean;
+  /** Where the form posts (default: the current page). */
+  action?: string;
+  /** Where Cancel goes. In the checkout dialog the script closes the dialog instead (data-dialog-close). */
+  cancelHref?: string;
+}
+const {
+  values,
+  errors,
+  formError,
+  submitLabel,
+  isCurrentDefault = false,
+  action,
+  cancelHref = '/account/addresses',
+} = Astro.props;
+const countryError = errors.country;
+const selectClass =
+  'mt-2 w-full rounded-lg border bg-white/50 px-4 py-3 text-base text-ink transition-colors hover:border-sage-dark focus:border-sage-dark focus:bg-white/80 focus:outline-none focus-visible:outline-2 ' +
+  (countryError ? 'border-red-800' : 'border-ink/65');
+---
+
+<!-- data-address-form: the checkout dialog swaps in this form, with its errors, from the server's answer. -->
+<form method="post" action={action} class="grid max-w-2xl gap-6" novalidate data-address-form>
+  {formError && <FormMessage>{formError}</FormMessage>}
+  {
+    Object.keys(errors).length > 0 && !formError && (
+      <FormMessage>Please check the fields marked below.</FormMessage>
+    )
+  }
+
+  <FormField label="Full name" name="full_name" value={values.fullName} error={errors.fullName}
+    autocomplete="shipping name" maxlength={ADDRESS_LIMITS.fullName} required />
+  <FormField label="Address" name="line1" value={values.line1} error={errors.line1}
+    autocomplete="shipping address-line1" maxlength={ADDRESS_LIMITS.line1} placeholder="Street and number" required />
+  <FormField label="Address line 2 (optional)" name="line2" value={values.line2} error={errors.line2}
+    autocomplete="shipping address-line2" maxlength={ADDRESS_LIMITS.line2} placeholder="Apartment, floor, building…" />
+
+  <div class="grid gap-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+    <FormField label="Postcode" name="postal_code" value={values.postalCode} error={errors.postalCode}
+      autocomplete="shipping postal-code" maxlength={ADDRESS_LIMITS.postalCode} required />
+    <FormField label="Town or city" name="city" value={values.city} error={errors.city}
+      autocomplete="shipping address-level2" maxlength={ADDRESS_LIMITS.city} required />
+  </div>
+
+  <FormField label="Region (optional)" name="region" value={values.region} error={errors.region}
+    autocomplete="shipping address-level1" maxlength={ADDRESS_LIMITS.region} />
+
+  <div>
+    <label for="field-country" class="block font-bold">Country</label>
+    <select
+      id="field-country"
+      name="country"
+      autocomplete="shipping country"
+      required
+      class={selectClass}
+      aria-invalid={countryError ? 'true' : undefined}
+      aria-describedby={countryError ? 'field-country-error' : undefined}
+    >
+      <option value="" selected={!values.country}>Choose a country</option>
+      {countryOptions().map((c) => <option value={c.code} selected={values.country === c.code}>{c.name}</option>)}
+    </select>
+    {countryError && <p id="field-country-error" class="mt-2 text-sm text-red-800">{countryError}</p>}
+  </div>
+
+  <FormField label="Phone (optional, for the courier)" name="phone" type="tel" value={values.phone}
+    error={errors.phone} autocomplete="shipping tel" maxlength={ADDRESS_LIMITS.phone} />
+
+  {
+    isCurrentDefault ? (
+      <>
+        <input type="hidden" name="is_default" value="on" />
+        <p>This is your default address.</p>
+      </>
+    ) : (
+      <Toggle name="is_default" label="Use as my default address" checked={values.isDefault} />
+    )
+  }
+
+  <div class="flex flex-wrap items-center gap-6">
+    <button type="submit" class="btn">{submitLabel}</button>
+    <a href={cancelHref} class="link" data-dialog-close>Cancel</a>
+  </div>
+</form>

@@ -1,0 +1,225 @@
+---
+import { Image } from 'astro:assets';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import FormMessage from '../../components/FormMessage.astro';
+import { formatPrice } from '../../lib/products';
+import { deliveryFor } from '../../lib/orders';
+import { getCart, setCartQuantity } from '../../lib/server/cart';
+import { productImageUrl } from '../../lib/server/products';
+import { getShopSettings } from '../../lib/server/settings';
+
+// The cart doesn't exist while the shop is off: back to the products, without a message (nothing hints at selling).
+const settings = await getShopSettings({ fresh: true });
+if (!settings.shopEnabled) return Astro.redirect('/products');
+
+const ctx = { cookies: Astro.cookies, locals: Astro.locals };
+Astro.response.headers.set('cache-control', 'private, no-store');
+
+if (Astro.request.method === 'POST') {
+  const fd = await Astro.request.formData();
+  const productId = String(fd.get('product_id') ?? '');
+  // "Remove" sends quantity 0; "Update" sends the number typed. (The button is named "intent", not "action":
+  // a field named "action" hides the form's action property from scripts.)
+  const quantity = fd.get('intent') === 'remove' ? 0 : Number(fd.get('quantity'));
+  try {
+    if (Number.isInteger(quantity)) await setCartQuantity(ctx, productId, quantity);
+  } catch (err) {
+    console.error('[cart] update failed', err);
+  }
+  return Astro.redirect('/cart', 303);
+}
+
+const cart = await getCart(ctx);
+const user = await Astro.locals.getUser();
+
+// Free delivery progress (only when the admin set an amount).
+const freeFrom = settings.freeDeliveryFromCents;
+const remainingCents = freeFrom === null ? 0 : Math.max(0, freeFrom - cart.subtotalCents);
+const freeDelivery = freeFrom !== null && remainingCents === 0 && cart.subtotalCents > 0;
+const deliveryCents = deliveryFor(cart.subtotalCents, settings);
+const progressPct = freeFrom ? Math.min(100, Math.round((cart.subtotalCents / freeFrom) * 100)) : 100;
+---
+
+<BaseLayout title="Your cart" description="Your Moya shopping cart." noindex>
+  <section class="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-20">
+    <h1 id="cart-heading" tabindex="-1" class="text-4xl focus:outline-none md:text-5xl">Your cart</h1>
+
+    <!-- Replaced as a whole by the cart script after each change (src/scripts/cart.ts). -->
+    <div data-cart-root>
+
+    {
+      cart.adjusted.length > 0 && (
+        <div class="mt-8">
+          <FormMessage kind="success">
+            We have fewer in stock than you’d chosen of {cart.adjusted.join(', ')}, so we’ve lowered the quantity.
+          </FormMessage>
+        </div>
+      )
+    }
+
+    {
+      cart.lines.length === 0 ? (
+        <div class="mt-10 rounded-2xl border border-sand bg-white/50 p-8">
+          <p class="text-lg">Your cart is empty.</p>
+          <p class="mt-6">
+            <a href="/products" class="btn">
+              See our products
+            </a>
+          </p>
+        </div>
+      ) : (
+        <>
+          {freeFrom !== null && (
+            <div class="mt-8 rounded-2xl border border-sand bg-white/50 p-6">
+              <p class="text-lg" aria-live="polite">
+                {freeDelivery ? (
+                  <strong>Your order gets free delivery.</strong>
+                ) : (
+                  <>
+                    Spend <strong>{formatPrice(remainingCents)}</strong> more to get <strong>free delivery</strong>.
+                  </>
+                )}
+              </p>
+              <div
+                role="progressbar"
+                aria-label="Progress towards free delivery"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow={progressPct}
+                aria-valuetext={freeDelivery ? 'Free delivery reached' : `${formatPrice(remainingCents)} to go`}
+                class="mt-4 h-3 overflow-hidden rounded-full bg-sand"
+              >
+                <div class="h-full rounded-full bg-sage-dark transition-[width] duration-500" style={`width: ${progressPct}%`} />
+              </div>
+              <p class="mt-2 flex justify-between text-sm">
+                <span>{formatPrice(cart.subtotalCents)}</span>
+                <span>Free delivery from {formatPrice(freeFrom)}</span>
+              </p>
+            </div>
+          )}
+
+          <div class="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+          <div>
+          <ul class="divide-y divide-sand border-y border-sand">
+            {cart.lines.map((line) => {
+              const img = productImageUrl(line.imagePath);
+              return (
+                <li class="flex gap-4 py-6 sm:gap-6">
+                  <a href={`/products/${line.slug}`} class="shrink-0" tabindex="-1" aria-hidden="true">
+                    {img ? (
+                      <Image
+                        src={img}
+                        alt=""
+                        width={192}
+                        height={192}
+                        class="size-20 rounded-lg border border-sand object-cover sm:size-24"
+                      />
+                    ) : (
+                      <span class="block size-20 rounded-lg border border-sand bg-white/50 sm:size-24" />
+                    )}
+                  </a>
+
+                  <div class="min-w-0 flex-1">
+                    <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                      <h2 class="text-lg leading-snug">
+                        <a href={`/products/${line.slug}`} class="text-sage-dark hover:underline">
+                          {line.name}
+                        </a>
+                      </h2>
+                      {line.available && <p class="font-bold">{formatPrice(line.lineCents)}</p>}
+                    </div>
+
+                    {line.available ? (
+                      <>
+                        <p class="mt-1 text-sm">{formatPrice(line.priceCents)} each</p>
+                        <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+                          <form method="post" data-ajax-cart="update" class="flex items-center gap-2">
+                            <input type="hidden" name="product_id" value={line.productId} />
+                            <label for={`qty-${line.productId}`} class="text-sm">
+                              Quantity
+                            </label>
+                            <input
+                              id={`qty-${line.productId}`}
+                              name="quantity"
+                              type="number"
+                              min="1"
+                              max={line.max}
+                              value={line.quantity}
+                              required
+                              class="w-16 rounded-lg border border-ink/65 bg-white/50 px-2 py-1.5 text-center"
+                              data-autosubmit
+                            />
+                            <button type="submit" name="intent" value="update" class="link text-sm" data-update-button>
+                              Update
+                            </button>
+                          </form>
+                          <form method="post" data-ajax-cart="update">
+                            <input type="hidden" name="product_id" value={line.productId} />
+                            <button type="submit" name="intent" value="remove" class="link text-sm">
+                              Remove<span class="sr-only"> {line.name}</span>
+                            </button>
+                          </form>
+                        </div>
+                      </>
+                    ) : (
+                      <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+                        <p class="text-sm font-bold text-red-800">No longer available</p>
+                        <form method="post" data-ajax-cart="update">
+                          <input type="hidden" name="product_id" value={line.productId} />
+                          <button type="submit" name="intent" value="remove" class="link text-sm">
+                            Remove<span class="sr-only"> {line.name}</span>
+                          </button>
+                        </form>
+                      </div>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+
+          <p class="mt-8">
+            <a href="/products" class="link">
+              ← Continue shopping
+            </a>
+          </p>
+          </div>
+
+          <!-- Summary: stays in view while scrolling on large screens (below the 5rem sticky header). -->
+          <aside aria-labelledby="summary-heading" class="rounded-2xl border border-sand bg-white/50 p-6 lg:sticky lg:top-28">
+            <h2 id="summary-heading" class="text-2xl">Order summary</h2>
+            <dl class="mt-6 space-y-3">
+              <div class="flex justify-between gap-4">
+                <dt>Subtotal ({cart.count} {cart.count === 1 ? 'item' : 'items'})</dt>
+                <dd>{formatPrice(cart.subtotalCents)}</dd>
+              </div>
+              <div class="flex justify-between gap-4">
+                <dt>Delivery</dt>
+                <dd>{deliveryCents === 0 ? <strong>Free</strong> : formatPrice(deliveryCents)}</dd>
+              </div>
+            </dl>
+            {freeFrom !== null && !freeDelivery && (
+              <p class="mt-2 text-sm">Free from {formatPrice(freeFrom)}: {formatPrice(remainingCents)} to go.</p>
+            )}
+            <div class="mt-6 flex justify-between gap-4 border-t border-sand pt-4 text-xl">
+              <span>Total</span>
+              <strong>{formatPrice(cart.subtotalCents + deliveryCents)}</strong>
+            </div>
+            {/* Checkout asks guests to log in first (their cart moves into the account). */}
+            <a href="/checkout" class="btn mt-6 w-full">Checkout</a>
+            {!user && (
+              <p class="mt-4 text-center text-sm">
+                <a href="/account/login?next=/cart" class="link">
+                  Log in
+                </a>{' '}
+                to keep your cart in your account.
+              </p>
+            )}
+          </aside>
+          </div>
+        </>
+      )
+    }
+    </div>
+  </section>
+</BaseLayout>

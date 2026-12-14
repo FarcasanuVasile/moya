@@ -1,0 +1,178 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import FormField from '../components/FormField.astro';
+import { site } from '../config/site';
+import { HONEYPOT, LIMITS, checkContactForm, type ContactErrors, type ContactInput } from '../lib/contact';
+import { saveContactMessage } from '../lib/server/contact';
+
+// Rendered on each request: the form carries the time it was shown, and POSTs are handled here.
+export const prerender = false;
+
+let input: ContactInput = { name: '', email: '', message: '' };
+let errors: ContactErrors = {};
+let formError = '';
+
+if (Astro.request.method === 'POST') {
+  const check = checkContactForm(await Astro.request.formData(), Date.now());
+
+  if (check.kind === 'bot') {
+    // Same answer as a real success, so bots can't tell they were caught.
+    return Astro.redirect('/contact?sent=1', 303);
+  }
+  input = check.input;
+  if (check.kind === 'invalid') {
+    errors = check.errors;
+    Astro.response.status = 400;
+  } else {
+    let ip: string | undefined;
+    try {
+      ip = Astro.clientAddress;
+    } catch {}
+    const result = await saveContactMessage(check.input, ip);
+    // Redirect after a successful POST so refreshing the page doesn't send the message twice.
+    if (result === 'saved') return Astro.redirect('/contact?sent=1', 303);
+    formError =
+      result === 'rate-limited'
+        ? 'You’ve sent several messages in a short time. Please wait a few minutes and try again.'
+        : 'Sorry, we couldn’t send your message right now. Please try again later, or email us directly.';
+    Astro.response.status = result === 'rate-limited' ? 429 : 503;
+  }
+}
+
+const sent = Astro.request.method === 'GET' && Astro.url.searchParams.has('sent');
+const shownAt = Date.now();
+---
+
+<BaseLayout
+  title="Contact"
+  description="Questions about our essential oils or an order? Send Moya a message, or find us on Instagram."
+>
+  <section class="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24">
+    <header class="max-w-2xl">
+      <h1 class="text-4xl md:text-5xl">Get in touch</h1>
+      <p class="mt-4 text-lg leading-relaxed">
+        Have a question about our oils, an order, or anything else? Write to us and we’ll answer as soon as we can.
+      </p>
+    </header>
+
+    <div class="mt-12 grid gap-12 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-16">
+      <div>
+        {
+          sent ? (
+            <div role="status" class="rounded-2xl border border-sand bg-white/50 p-8 md:p-10">
+              <h2 class="text-2xl">Thank you for your message!</h2>
+              <p class="mt-3 leading-relaxed">
+                It’s on its way to us, and we’ll get back to you by email as soon as we can. Usually within a day or
+                two.
+              </p>
+              <p class="mt-6">
+                <a href="/" class="link">
+                  Back to the homepage
+                </a>
+              </p>
+            </div>
+          ) : (
+            <form method="post" action="/contact" class="space-y-6" novalidate>
+              {formError && (
+                <p role="alert" class="rounded-lg border border-red-800 bg-white/50 p-4 text-red-800">
+                  {formError}
+                </p>
+              )}
+              {Object.keys(errors).length > 0 && (
+                <p role="alert" class="sr-only">
+                  Please correct the highlighted fields.
+                </p>
+              )}
+
+              <FormField
+                label="Name"
+                name="name"
+                value={input.name}
+                error={errors.name}
+                autocomplete="name"
+                maxlength={LIMITS.name}
+                required
+              />
+              <FormField
+                label="Email"
+                name="email"
+                type="email"
+                value={input.email}
+                error={errors.email}
+                autocomplete="email"
+                maxlength={LIMITS.email}
+                required
+              />
+              <FormField
+                label="Message"
+                name="message"
+                multiline
+                rows={6}
+                value={input.message}
+                error={errors.message}
+                minlength={LIMITS.messageMin}
+                maxlength={LIMITS.messageMax}
+                required
+              />
+
+              <!-- Bot traps. The field below is off-screen and hidden from screen readers: only bots fill it. -->
+              <div aria-hidden="true" class="absolute -left-[9999px] h-px w-px overflow-hidden">
+                <label for={HONEYPOT}>Leave this field empty</label>
+                <input id={HONEYPOT} name={HONEYPOT} type="text" tabindex="-1" autocomplete="off" />
+              </div>
+              <input type="hidden" name="t" value={shownAt} />
+
+              <button type="submit" class="btn">
+                Send message
+              </button>
+            </form>
+          )
+        }
+      </div>
+
+      <aside aria-labelledby="other-ways" class="lg:border-l lg:border-sand lg:pl-12">
+        <h2 id="other-ways" class="text-2xl">Other ways to reach us</h2>
+        <ul class="mt-6 space-y-6">
+          <li>
+            <a href={site.instagram.url} target="_blank" rel="noopener" class="group flex items-start gap-4">
+              <span
+                class="flex size-11 shrink-0 items-center justify-center rounded-full border border-sand text-sage-dark transition-colors group-hover:bg-sand group-hover:text-ink"
+              >
+                <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="5"></rect>
+                  <circle cx="12" cy="12" r="4"></circle>
+                  <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"></circle>
+                </svg>
+              </span>
+              <span>
+                <span class="block text-sm uppercase tracking-widest">Instagram</span>
+                <span class="text-sage-dark underline decoration-sand decoration-2 underline-offset-4 group-hover:decoration-sage-dark">
+                  @{site.instagram.handle}
+                </span>
+                <span class="sr-only">(opens in a new tab)</span>
+              </span>
+            </a>
+          </li>
+          <li>
+            <a href={`mailto:${site.email}`} class="group flex items-start gap-4">
+              <span
+                class="flex size-11 shrink-0 items-center justify-center rounded-full border border-sand text-sage-dark transition-colors group-hover:bg-sand group-hover:text-ink"
+              >
+                <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+                  <path d="M3.5 6.5l8.5 6.5 8.5-6.5"></path>
+                </svg>
+              </span>
+              <span class="min-w-0">
+                <span class="block text-sm uppercase tracking-widest">Email</span>
+                <span class="break-all text-sage-dark underline decoration-sand decoration-2 underline-offset-4 group-hover:decoration-sage-dark">
+                  {site.email}
+                </span>
+              </span>
+            </a>
+          </li>
+        </ul>
+      </aside>
+    </div>
+  </section>
+</BaseLayout>

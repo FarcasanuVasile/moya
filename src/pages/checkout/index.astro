@@ -1,0 +1,358 @@
+---
+// Checkout: delivery address, payment method (iDEAL or card through Stripe, or pay the courier on delivery) and the
+// order summary. Logged-in customers only. The page handles its own POST (place the order); the server
+// reads every price and the stock again, and refuses if the shop was closed meanwhile.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import FormMessage from '../../components/FormMessage.astro';
+import AddressForm from '../../components/account/AddressForm.astro';
+import { addressLines, emptyAddressValues, MAX_ADDRESSES } from '../../lib/addresses';
+import { deliveryFor, enabledPaymentMethods, isOnlinePayment, isPaymentMethod, PAYMENT_METHODS, type PaymentMethod } from '../../lib/orders';
+import { formatPrice } from '../../lib/products';
+import { getAddresses } from '../../lib/server/addresses';
+import { getCart } from '../../lib/server/cart';
+import { placeOrder, type PlaceOrderError } from '../../lib/server/orders';
+import { sendOrderEmails } from '../../lib/server/order-emails';
+import { getShopSettings } from '../../lib/server/settings';
+import { stripeConfigured } from '../../lib/server/stripe';
+
+Astro.response.headers.set('cache-control', 'private, no-store');
+const user = await Astro.locals.getUser();
+if (!user) return Astro.redirect('/account/login?next=/checkout');
+const settings = await getShopSettings({ fresh: true });
+if (!settings.shopEnabled) return Astro.redirect('/products');
+
+const onlineReady = stripeConfigured();
+
+if (Astro.request.method === 'POST') {
+  const fd = await Astro.request.formData();
+  const method = fd.get('payment');
+  const addressId = String(fd.get('address') ?? '');
+  // Keep the customer's choices when coming back with a message.
+  const back = (error: string) => {
+    const q = new URLSearchParams({ error });
+    if (addressId) q.set('address', addressId);
+    if (isPaymentMethod(method)) q.set('payment', method);
+    return Astro.redirect(`/checkout?${q}`, 303);
+  };
+  if (!isPaymentMethod(method)) return back('method');
+  if (!addressId) return back('address');
+  let result: Awaited<ReturnType<typeof placeOrder>>;
+  try {
+    result = await placeOrder({
+      userId: user.id,
+      email: user.email ?? '',
+      addressId,
+      method,
+      expectedTotalCents: Number(fd.get('expected_total')),
+      origin: Astro.url.origin,
+    });
+  } catch (err) {
+    console.error('[checkout] placing the order failed', err);
+    return back('server');
+  }
+  if (result.ok) {
+    // Pay on delivery is final now: send the emails. Online payments: the Stripe webhook sends them once paid.
+    if (method === 'cod') await sendOrderEmails(result.orderId, Astro.url.origin);
+    return new Response(null, { status: 303, headers: { Location: result.redirect } });
+  }
+  if (result.error === 'empty') return Astro.redirect('/cart', 303);
+  return back(result.error);
+}
+
+const cart = await getCart({ cookies: Astro.cookies, locals: Astro.locals });
+if (cart.count === 0) return Astro.redirect('/cart');
+
+let addresses: Awaited<ReturnType<typeof getAddresses>> = [];
+try {
+  addresses = await getAddresses(user.id);
+} catch (err) {
+  console.error('[checkout] addresses failed to load', err);
+}
+
+const params = Astro.url.searchParams;
+const wantedAddress = Number(params.get('address'));
+const selectedAddress =
+  addresses.find((a) => a.id === wantedAddress)?.id ?? addresses.find((a) => a.isDefault)?.id ?? addresses[0]?.id;
+const wantedPayment = params.get('payment');
+// Each payment method can be switched off in Admin → Settings: then its option isn't shown at all.
+const methods = enabledPaymentMethods(settings);
+const usable = (m: PaymentMethod) => (methods as readonly string[]).includes(m) && (!isOnlinePayment(m) || onlineReady);
+const selectedPayment: PaymentMethod | undefined =
+  isPaymentMethod(wantedPayment) && usable(wantedPayment) ? wantedPayment : methods.find(usable);
+const canPay = selectedPayment !== undefined;
+
+const lines = cart.lines.filter((l) => l.available);
+const skipped = cart.lines.length - lines.length;
+const deliveryCents = deliveryFor(cart.subtotalCents, settings);
+const totalCents = cart.subtotalCents + deliveryCents;
+
+const ERRORS: Record<PlaceOrderError | 'method' | 'server' | 'cancelled', string> = {
+  empty: 'Your cart is empty.',
+  changed: 'Your cart changed since you opened this page (a price or what’s in stock). Please check the total below and place your order again.',
+  address: 'Please choose a delivery address.',
+  method: 'Please choose how you’d like to pay.',
+  'payment-unavailable': 'Online payment isn’t available right now. Please choose Pay on delivery, or try again later.',
+  'method-off': 'That way of paying isn’t available at the moment. Please choose another one.',
+  'payment-error': 'We couldn’t start the payment, and nothing was charged. Please try again.',
+  server: 'Sorry, something went wrong and your order wasn’t placed. Please try again.',
+  cancelled: 'The payment was cancelled and nothing was charged. Your cart is just as you left it.',
+};
+const errorKey = params.get('error') as keyof typeof ERRORS | null;
+const error = errorKey && ERRORS[errorKey];
+const ADD_ADDRESS = '/account/addresses/new?next=/checkout';
+
+const radioCard =
+  'flex cursor-pointer items-start gap-3 rounded-xl border border-ink/65 bg-white/60 p-4 transition-colors hover:border-sage-dark has-checked:border-sage-dark has-checked:bg-white has-checked:outline-2 has-checked:outline-sage-dark has-disabled:cursor-not-allowed has-disabled:opacity-60';
+const radio = 'mt-1 size-4 shrink-0 accent-sage-dark';
+---
+
+<BaseLayout title="Checkout" description="Checkout" noindex>
+  <section class="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-20">
+    <h1 class="text-4xl md:text-5xl">Checkout</h1>
+
+    {error && <div class="mt-8"><FormMessage>{error}</FormMessage></div>}
+    {
+      cart.adjusted.length > 0 && (
+        <div class="mt-8">
+          <FormMessage>Fewer are left of {cart.adjusted.join(', ')}, so the quantity was lowered.</FormMessage>
+        </div>
+      )
+    }
+
+    <form method="post" id="checkout-form" class="mt-10 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-12">
+      <div class="grid gap-8">
+        <!-- Replaced from the server's answer after an address is added in the dialog. -->
+        <fieldset data-checkout-addresses aria-labelledby="address-heading" class="rounded-2xl border border-sand bg-white/50 p-6 sm:p-8">
+          <h2 id="address-heading" class="text-2xl">Delivery address</h2>
+          {
+            addresses.length === 0 ? (
+              <div class="mt-4">
+                <p>You haven’t saved a delivery address yet.</p>
+                <a href={ADD_ADDRESS} class="btn mt-5" data-open-address-dialog>
+                  Add an address
+                </a>
+              </div>
+            ) : (
+              <>
+                <div class="mt-5 grid gap-4 sm:grid-cols-2">
+                  {addresses.map((a) => (
+                    <label class={radioCard}>
+                      <input type="radio" name="address" value={a.id} checked={a.id === selectedAddress} required class={radio} />
+                      <span class="leading-relaxed">
+                        <span class="block font-bold">{a.fullName}</span>
+                        {addressLines(a).map((line) => (
+                          <span class="block">{line}</span>
+                        ))}
+                        {a.phone && <span class="block">{a.phone}</span>}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+                {addresses.length < MAX_ADDRESSES && (
+                  <a href={ADD_ADDRESS} class="link mt-5 inline-block" data-open-address-dialog>
+                    Add another address
+                  </a>
+                )}
+              </>
+            )
+          }
+        </fieldset>
+
+        <fieldset aria-labelledby="payment-heading" class="rounded-2xl border border-sand bg-white/50 p-6 sm:p-8">
+          <h2 id="payment-heading" class="text-2xl">Payment</h2>
+          {
+            !canPay && (
+              <p class="mt-5 leading-relaxed">
+                Ordering online isn’t possible right now, sorry. Please <a href="/contact" class="link">get in touch</a> and we’ll
+                help you with your order.
+              </p>
+            )
+          }
+          <div class="mt-5 grid gap-4">
+            {
+              methods.map((m) => {
+                const disabled = isOnlinePayment(m) && !onlineReady;
+                return (
+                  <label class={radioCard}>
+                    <input
+                      type="radio"
+                      name="payment"
+                      value={m}
+                      checked={m === selectedPayment}
+                      disabled={disabled}
+                      required
+                      class={radio}
+                      data-label={isOnlinePayment(m) ? 'Continue to payment' : 'Place order'}
+                    />
+                    <span>
+                      <span class="block font-bold">{PAYMENT_METHODS[m].label}</span>
+                      <span class="block text-sm">{disabled ? 'Not available yet.' : PAYMENT_METHODS[m].hint}</span>
+                    </span>
+                  </label>
+                );
+              })
+            }
+          </div>
+        </fieldset>
+      </div>
+
+      <aside aria-labelledby="summary-heading" class="rounded-2xl border border-sand bg-white/50 p-6 lg:sticky lg:top-28">
+        <h2 id="summary-heading" class="text-2xl">Order summary</h2>
+        <ul class="mt-6 space-y-3">
+          {
+            lines.map((l) => (
+              <li class="flex justify-between gap-4">
+                <span>
+                  {l.name} <span class="whitespace-nowrap">× {l.quantity}</span>
+                </span>
+                <span class="whitespace-nowrap">{formatPrice(l.lineCents)}</span>
+              </li>
+            ))
+          }
+        </ul>
+        {
+          skipped > 0 && (
+            <p class="mt-3 text-sm">
+              {skipped === 1 ? 'One item in your cart is' : `${skipped} items in your cart are`} no longer available and
+              won’t be ordered.
+            </p>
+          )
+        }
+        <dl class="mt-6 space-y-2 border-t border-sand pt-4">
+          <div class="flex justify-between gap-4">
+            <dt>Subtotal</dt>
+            <dd>{formatPrice(cart.subtotalCents)}</dd>
+          </div>
+          <div class="flex justify-between gap-4">
+            <dt>Delivery</dt>
+            <dd>{deliveryCents === 0 ? <strong>Free</strong> : formatPrice(deliveryCents)}</dd>
+          </div>
+        </dl>
+        <div class="mt-4 flex justify-between gap-4 border-t border-sand pt-4 text-xl">
+          <span>Total</span>
+          <strong>{formatPrice(totalCents)}</strong>
+        </div>
+        <!-- What the customer saw: if the server's total differs, nothing is ordered. -->
+        <input type="hidden" name="expected_total" value={totalCents} />
+        <button type="submit" class="btn mt-6 w-full disabled:cursor-not-allowed disabled:opacity-60" data-place-order disabled={!canPay}>
+          {selectedPayment && isOnlinePayment(selectedPayment) ? 'Continue to payment' : 'Place order'}
+        </button>
+        <p class="mt-4 text-center text-sm"><a href="/cart" class="link">Back to cart</a></p>
+      </aside>
+    </form>
+  </section>
+
+  <!-- Add an address without leaving checkout. Without JavaScript the buttons above are plain links to the
+       address page, which comes back here. Kept outside the checkout form (forms can't be nested). -->
+  <dialog
+    id="address-dialog"
+    aria-labelledby="address-dialog-title"
+    class="m-auto w-[calc(100%-2rem)] max-w-2xl rounded-2xl border border-sand bg-cream p-0 text-ink backdrop:bg-ink/60"
+  >
+    <div class="max-h-[90vh] overflow-y-auto p-6 sm:p-8">
+      <div class="flex items-start justify-between gap-4">
+        <h2 id="address-dialog-title" class="text-2xl">Add an address</h2>
+        <button
+          type="button"
+          data-dialog-close
+          aria-label="Close"
+          class="-mt-1 -mr-2 cursor-pointer rounded-full p-2 text-2xl leading-none hover:bg-sand"
+        >
+          <span aria-hidden="true">×</span>
+        </button>
+      </div>
+      <div class="mt-6">
+        <AddressForm
+          values={{ ...emptyAddressValues(), isDefault: addresses.length === 0 }}
+          errors={{}}
+          action={ADD_ADDRESS}
+          cancelHref="/checkout"
+          submitLabel="Save address"
+        />
+      </div>
+    </div>
+  </dialog>
+</BaseLayout>
+
+<script>
+  import { showToast } from '../../scripts/toast';
+
+  const ADD_ADDRESS = '/account/addresses/new?next=/checkout';
+  const dialog = document.getElementById('address-dialog') as HTMLDialogElement | null;
+  const checkoutForm = document.getElementById('checkout-form') as HTMLFormElement | null;
+  // A clean copy of the dialog's form, to start fresh each time it opens.
+  const blankForm = dialog?.querySelector('form[data-address-form]')?.cloneNode(true) as HTMLFormElement | undefined;
+
+  const focusFirstField = (root: ParentNode) =>
+    root.querySelector<HTMLElement>('[aria-invalid="true"], input:not([type=hidden]), select')?.focus();
+
+  document.addEventListener('click', (event) => {
+    const target = event.target as Element;
+    const open = target.closest('[data-open-address-dialog]');
+    if (open && dialog && typeof dialog.showModal === 'function') {
+      event.preventDefault();
+      const form = dialog.querySelector('form[data-address-form]');
+      if (form && blankForm) form.replaceWith(blankForm.cloneNode(true));
+      dialog.showModal();
+      focusFirstField(dialog);
+      return;
+    }
+    const close = target.closest('[data-dialog-close]');
+    if (close && dialog?.contains(close)) {
+      event.preventDefault();
+      dialog.close();
+    }
+  });
+
+  // Save the new address in the background. The server answers like for a normal post: back at /checkout
+  // (saved: take the fresh address list from it) or the address page with the errors (show that form).
+  dialog?.addEventListener('submit', async (event) => {
+    const form = (event.target as Element).closest('form[data-address-form]') as HTMLFormElement | null;
+    if (!form) return;
+    event.preventDefault();
+    const button = form.querySelector<HTMLButtonElement>('button[type=submit]');
+    if (button) button.disabled = true;
+    try {
+      const res = await fetch(ADD_ADDRESS, { method: 'POST', body: new FormData(form) });
+      if (!res.ok) throw new Error(String(res.status));
+      const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+      if (new URL(res.url).pathname === '/checkout') {
+        const fresh = doc.querySelector('[data-checkout-addresses]');
+        const current = document.querySelector('[data-checkout-addresses]');
+        if (!fresh || !current) throw new Error('No address list');
+        current.replaceWith(fresh);
+        dialog.close();
+        fresh.querySelector<HTMLInputElement>('input[name=address]:checked')?.focus();
+        showToast({ text: 'Address added.', ok: true });
+      } else {
+        const fresh = doc.querySelector('form[data-address-form]');
+        if (!fresh) throw new Error('No form');
+        form.replaceWith(fresh);
+        focusFirstField(fresh);
+      }
+    } catch {
+      // Fall back to a normal post: the address page shows the result and returns to checkout.
+      form.action = ADD_ADDRESS;
+      form.submit();
+    }
+  });
+
+  // The button says what happens next: "Continue to payment" (iDEAL, card) or "Place order".
+  checkoutForm?.addEventListener('change', (event) => {
+    const input = event.target as HTMLInputElement;
+    const button = checkoutForm.querySelector('[data-place-order]');
+    if (input.name === 'payment' && input.dataset.label && button) button.textContent = input.dataset.label;
+  });
+  // One order per click: a second click while the first is on its way does nothing.
+  checkoutForm?.addEventListener('submit', (event) => {
+    if (checkoutForm.dataset.sending) return event.preventDefault();
+    checkoutForm.dataset.sending = '1';
+    const button = checkoutForm.querySelector<HTMLButtonElement>('[data-place-order]');
+    if (button) button.setAttribute('aria-disabled', 'true');
+    // If the browser comes back to this page (Back from Stripe), allow sending again.
+    window.addEventListener('pageshow', () => {
+      delete checkoutForm.dataset.sending;
+      button?.removeAttribute('aria-disabled');
+    }, { once: true });
+  });
+</script>

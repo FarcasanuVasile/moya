@@ -1,0 +1,62 @@
+---
+import AccountLayout from '../../layouts/AccountLayout.astro';
+import FormMessage from '../../components/FormMessage.astro';
+import OrderStatus from '../../components/OrderStatus.astro';
+import { orderNumber } from '../../lib/orders';
+import { formatPrice } from '../../lib/products';
+import { getUserOrders, type OrderSummary } from '../../lib/server/orders';
+
+// Orders: the first page of the account.
+const user = await Astro.locals.getUser();
+if (!user) return Astro.redirect('/account/login?next=/account');
+
+let orders: OrderSummary[] = [];
+let loadError = false;
+try {
+  orders = await getUserOrders(user.id);
+} catch (err) {
+  console.error('[account] orders failed to load', err);
+  loadError = true;
+}
+const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+---
+
+<AccountLayout user={user} current="orders" title="Your orders">
+  <!-- The title is inside the box, so its top lines up with the menu on the left. -->
+  <div class="rounded-2xl border border-sand bg-white/50 p-8">
+    <h2 class="text-2xl">Orders</h2>
+    {loadError && <div class="mt-4"><FormMessage>Sorry, your orders couldn’t be loaded. Please try again.</FormMessage></div>}
+    {
+      !loadError && orders.length === 0 && (
+        <>
+          <p class="mt-4">You haven’t placed any orders yet. Orders you place will appear here.</p>
+          <p class="mt-6">
+            <a href="/products" class="btn">See our products</a>
+          </p>
+        </>
+      )
+    }
+    {
+      orders.length > 0 && (
+        <ul class="mt-6 divide-y divide-sand border-y border-sand">
+          {orders.map((o) => (
+            <li class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-4">
+              <div>
+                <a href={`/account/orders/${o.id}`} class="link font-bold">
+                  Order {orderNumber(o.id)}
+                </a>
+                <p class="text-sm">
+                  {date.format(o.createdAt)} · {o.itemCount} {o.itemCount === 1 ? 'item' : 'items'}
+                </p>
+              </div>
+              <div class="flex items-center gap-4">
+                <OrderStatus status={o.status} />
+                <span class="font-bold">{formatPrice(o.totalCents)}</span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </div>
+</AccountLayout>

@@ -1,0 +1,312 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import FormMessage from '../../components/FormMessage.astro';
+import Toggle from '../../components/Toggle.astro';
+import { requireAdmin } from '../../lib/server/admin';
+import { parsePrice, priceInput } from '../../lib/products';
+import { getShopSettings, saveShopSettings } from '../../lib/server/settings';
+import { enabledPaymentMethods } from '../../lib/orders';
+
+const admin = await requireAdmin(Astro);
+if (admin instanceof Response) return admin;
+
+const SAVED_MESSAGES: Record<string, string> = {
+  open: 'The shop is now open.',
+  closed: 'The shop is now closed.',
+  'ideal-on': 'iDEAL payments are now on.',
+  'ideal-off': 'iDEAL payments are now off.',
+  'cod-on': 'Pay on delivery is now on.',
+  'cod-off': 'Pay on delivery is now off.',
+  'card-on': 'Card payments are now on.',
+  'card-off': 'Card payments are now off.',
+  delivery: 'The free delivery amount has been saved.',
+  'delivery-off': 'Free delivery is now off.',
+  'delivery-price': 'The delivery price has been saved.',
+};
+const AFTER_SAVE = ' Visitors see it within 30 seconds.';
+const NO_PAYMENT = 'Every payment method is off, so customers can’t place orders.';
+
+let formError = '';
+let deliveryError = '';
+let deliveryValue: string | undefined;
+let priceError = '';
+let priceValue: string | undefined;
+
+if (Astro.request.method === 'POST') {
+  // The settings script saves in the background (Accept: application/json) and gets JSON back;
+  // without JavaScript the forms post normally and the page redirects.
+  const wantsJson = (Astro.request.headers.get('accept') ?? '').includes('application/json');
+  const done = (saved: string, note = '') =>
+    wantsJson
+      ? Response.json({ ok: true, text: SAVED_MESSAGES[saved] + AFTER_SAVE + note })
+      : Astro.redirect(`/admin/settings?saved=${saved}`, 303);
+  // After a payment switch: warn when none is left (the page itself shows the same warning).
+  const paymentNote = async () => (enabledPaymentMethods(await getShopSettings()).length ? '' : ' ' + NO_PAYMENT);
+
+  const fd = await Astro.request.formData();
+  // Each card is its own form, marked by a hidden "form" field.
+  const form = fd.get('form');
+  try {
+    if (form === 'shop') {
+      const open = fd.get('shop_enabled') === 'on';
+      await saveShopSettings({ shopEnabled: open });
+      return done(open ? 'open' : 'closed');
+    }
+    if (form === 'ideal') {
+      const on = fd.get('ideal_enabled') === 'on';
+      await saveShopSettings({ idealEnabled: on });
+      return done(on ? 'ideal-on' : 'ideal-off', await paymentNote());
+    }
+    if (form === 'cod') {
+      const on = fd.get('cod_enabled') === 'on';
+      await saveShopSettings({ codEnabled: on });
+      return done(on ? 'cod-on' : 'cod-off', await paymentNote());
+    }
+    if (form === 'card') {
+      const on = fd.get('card_enabled') === 'on';
+      await saveShopSettings({ cardEnabled: on });
+      return done(on ? 'card-on' : 'card-off', await paymentNote());
+    }
+    if (form === 'delivery') {
+      deliveryValue = String(fd.get('free_delivery_from') ?? '').trim();
+      // Empty: no free delivery offer.
+      const cents = deliveryValue === '' ? null : parsePrice(deliveryValue);
+      if (cents === null && deliveryValue !== '') deliveryError = 'Enter an amount like 50, or leave it empty.';
+      else if (cents !== null && cents > 100_000_00) deliveryError = 'That amount is too high.';
+      else {
+        await saveShopSettings({ freeDeliveryFromCents: cents });
+        if (wantsJson) {
+          return Response.json({
+            ok: true,
+            text: SAVED_MESSAGES[cents === null ? 'delivery-off' : 'delivery'] + AFTER_SAVE,
+            // Shown back in the field, tidied up (e.g. "50" → "50.00").
+            value: cents === null ? '' : priceInput(cents),
+          });
+        }
+        return done(cents === null ? 'delivery-off' : 'delivery');
+      }
+      if (wantsJson) return Response.json({ ok: false, field: 'free_delivery_from', error: deliveryError }, { status: 400 });
+    } else if (form === 'delivery_price') {
+      priceValue = String(fd.get('delivery_price') ?? '').trim();
+      // Empty counts as 0: delivery is free.
+      const cents = priceValue === '' ? 0 : parsePrice(priceValue);
+      if (cents === null) priceError = 'Enter an amount like 4.95 (0 for free delivery).';
+      else if (cents > 1_000_00) priceError = 'That amount is too high.';
+      else {
+        await saveShopSettings({ deliveryPriceCents: cents });
+        if (wantsJson) {
+          return Response.json({ ok: true, text: SAVED_MESSAGES['delivery-price'] + AFTER_SAVE, value: priceInput(cents) });
+        }
+        return done('delivery-price');
+      }
+      if (wantsJson) return Response.json({ ok: false, field: 'delivery_price', error: priceError }, { status: 400 });
+    } else formError = 'Unknown form. Please use the settings below.';
+  } catch (err) {
+    console.error('[admin] saving shop settings failed', err);
+    formError = 'The change couldn’t be saved. Please try again.';
+  }
+  if (wantsJson) return Response.json({ ok: false, error: formError }, { status: formError ? 500 : 400 });
+  Astro.response.status = 400;
+}
+
+const settings = await getShopSettings({ fresh: true });
+const noPayment = enabledPaymentMethods(settings).length === 0;
+const savedKey = Astro.url.searchParams.get('saved') ?? '';
+const saved = SAVED_MESSAGES[savedKey] ? SAVED_MESSAGES[savedKey] + AFTER_SAVE : '';
+const priceShown = priceValue ?? priceInput(settings.deliveryPriceCents);
+const deliveryShown =
+  deliveryValue ?? (settings.freeDeliveryFromCents === null ? '' : priceInput(settings.freeDeliveryFromCents));
+---
+
+<AdminLayout current="settings" title="Settings">
+  {
+    saved && (
+      <div class="mb-6">
+        <FormMessage kind="success">{saved}</FormMessage>
+      </div>
+    )
+  }
+  {
+    formError && (
+      <div class="mb-6">
+        <FormMessage>{formError}</FormMessage>
+      </div>
+    )
+  }
+  {
+    noPayment && (
+      <div class="mb-6">
+        <FormMessage>{NO_PAYMENT} Switch on at least one below.</FormMessage>
+      </div>
+    )
+  }
+
+  <!-- One row per setting: name on the left, control on the right. Each row saves on its own. -->
+  <div class="divide-y divide-sand border-t border-sand">
+    <form method="post" data-settings-form class="py-6">
+      <!-- Marks a real submission of this form: without it, a missing checkbox would mean "closed". -->
+      <input type="hidden" name="form" value="shop" />
+      <Toggle name="shop_enabled" label="Shop module" titleLabel checked={settings.shopEnabled} position="end" />
+      <noscript><button type="submit" class="btn mt-4">Save</button></noscript>
+    </form>
+
+    <form method="post" data-settings-form class="py-6">
+      <!-- Marks a real submission of this form: without it, a missing checkbox would mean "off". -->
+      <input type="hidden" name="form" value="ideal" />
+      <Toggle name="ideal_enabled" label="iDEAL payments" srLabel="(at checkout)" titleLabel checked={settings.idealEnabled} position="end" />
+      <noscript><button type="submit" class="btn mt-4">Save</button></noscript>
+    </form>
+
+    <form method="post" data-settings-form class="py-6">
+      <input type="hidden" name="form" value="card" />
+      <Toggle
+        name="card_enabled"
+        label="Card payments"
+        srLabel="(credit and debit cards, Apple Pay and Google Pay at checkout)"
+        titleLabel
+        checked={settings.cardEnabled}
+        position="end"
+      />
+      <noscript><button type="submit" class="btn mt-4">Save</button></noscript>
+    </form>
+
+    <form method="post" data-settings-form class="py-6">
+      <input type="hidden" name="form" value="cod" />
+      <Toggle name="cod_enabled" label="Pay on delivery" srLabel="(at checkout)" titleLabel checked={settings.codEnabled} position="end" />
+      <noscript><button type="submit" class="btn mt-4">Save</button></noscript>
+    </form>
+
+    <form method="post" data-settings-form novalidate class="flex flex-wrap items-start justify-between gap-x-8 gap-y-3 py-6">
+      <input type="hidden" name="form" value="delivery_price" />
+      <label for="field-delivery_price" class="cursor-pointer pt-2 text-lg font-bold">
+        Delivery price<span class="sr-only"> in euros (0 for free delivery)</span>
+      </label>
+      <div class="w-40">
+        <div class="relative">
+          <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-ink/80" aria-hidden="true">€</span>
+          <input
+            id="field-delivery_price"
+            name="delivery_price"
+            inputmode="decimal"
+            value={priceShown}
+            aria-invalid={priceError ? 'true' : undefined}
+            aria-describedby={priceError ? 'field-delivery_price-error' : undefined}
+            class:list={[
+              'w-full rounded-lg border bg-white/50 py-2 pr-3 pl-7 text-right text-base text-ink transition-colors placeholder:text-ink/55 hover:border-sage-dark focus:border-sage-dark focus:bg-white/80 focus:outline-none focus-visible:outline-2',
+              priceError ? 'border-red-800' : 'border-ink/65',
+            ]}
+          />
+        </div>
+        {
+          priceError && (
+            <p id="field-delivery_price-error" class="mt-2 text-sm text-red-800">
+              {priceError}
+            </p>
+          )
+        }
+        <noscript><button type="submit" class="btn mt-3 w-full">Save</button></noscript>
+      </div>
+    </form>
+
+    <form method="post" data-settings-form novalidate class="flex flex-wrap items-start justify-between gap-x-8 gap-y-3 pt-6">
+      <input type="hidden" name="form" value="delivery" />
+      <label for="field-free_delivery_from" class="cursor-pointer pt-2 text-lg font-bold">
+        Free delivery<span class="sr-only"> from, in euros (empty for no offer)</span>
+      </label>
+      <div class="w-40">
+        <div class="relative">
+          <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-ink/80" aria-hidden="true">€</span>
+          <input
+            id="field-free_delivery_from"
+            name="free_delivery_from"
+            inputmode="decimal"
+            placeholder="No offer"
+            value={deliveryShown}
+            aria-invalid={deliveryError ? 'true' : undefined}
+            aria-describedby={deliveryError ? 'field-free_delivery_from-error' : undefined}
+            class:list={[
+              'w-full rounded-lg border bg-white/50 py-2 pr-3 pl-7 text-right text-base text-ink transition-colors placeholder:text-ink/55 hover:border-sage-dark focus:border-sage-dark focus:bg-white/80 focus:outline-none focus-visible:outline-2',
+              deliveryError ? 'border-red-800' : 'border-ink/65',
+            ]}
+          />
+        </div>
+        {
+          deliveryError && (
+            <p id="field-free_delivery_from-error" class="mt-2 text-sm text-red-800">
+              {deliveryError}
+            </p>
+          )
+        }
+        <noscript><button type="submit" class="btn mt-3 w-full">Save</button></noscript>
+      </div>
+    </form>
+  </div>
+</AdminLayout>
+
+<script>
+  import { hideToast, showToast } from '../../scripts/toast';
+
+  /**
+   * Saves a settings form in the background: the switch when it's flipped, a text field when you leave it
+   * (the "change" event fires on leaving a field whose value changed). No page reload, so a click elsewhere
+   * (e.g. on the switch right after typing an amount) isn't lost.
+   */
+  async function save(form: HTMLFormElement) {
+    const res = await fetch(location.href, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } });
+    const data = (await res.json().catch(() => ({ ok: false }))) as {
+      ok: boolean;
+      text?: string;
+      error?: string;
+      field?: string;
+      value?: string;
+    };
+
+    // Field errors appear under the field, like on the server-rendered page.
+    form.querySelectorAll<HTMLInputElement>('input[aria-invalid]').forEach((input) => setFieldError(input, ''));
+    if (data.field) {
+      const input = form.querySelector<HTMLInputElement>(`[name="${data.field}"]`);
+      if (input) {
+        hideToast();
+        setFieldError(input, data.error ?? '');
+        input.focus();
+      }
+      return;
+    }
+    if (data.ok && data.value !== undefined) {
+      const input = form.querySelector<HTMLInputElement>('input[inputmode=decimal]');
+      if (input) input.value = data.value;
+    }
+    showToast({ text: data.ok ? (data.text ?? 'Saved.') : (data.error ?? 'The change couldn’t be saved. Please try again.'), ok: data.ok });
+  }
+
+  function setFieldError(input: HTMLInputElement, message: string) {
+    const errorId = `${input.id}-error`;
+    let el = document.getElementById(errorId);
+    const others = (input.getAttribute('aria-describedby') ?? '').split(' ').filter((id) => id && id !== errorId);
+    if (message) {
+      if (!el) {
+        el = Object.assign(document.createElement('p'), { id: errorId, className: 'mt-2 text-sm text-red-800' });
+        // After the field's box (which also holds the € sign).
+        (input.parentElement?.classList.contains('relative') ? input.parentElement : input).after(el);
+      }
+      el.textContent = message;
+      input.setAttribute('aria-invalid', 'true');
+      input.setAttribute('aria-describedby', [errorId, ...others].join(' '));
+      input.classList.replace('border-ink/65', 'border-red-800');
+    } else {
+      el?.remove();
+      input.removeAttribute('aria-invalid');
+      input.setAttribute('aria-describedby', others.join(' '));
+      input.classList.replace('border-red-800', 'border-ink/65');
+    }
+  }
+
+  document.querySelectorAll<HTMLFormElement>('form[data-settings-form]').forEach((form) => {
+    form.addEventListener('change', () => save(form).catch(() => form.submit()));
+    // Enter in a text field: save in the background too, instead of a normal post.
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      save(form).catch(() => form.submit());
+    });
+  });
+</script>

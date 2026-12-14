@@ -1,0 +1,70 @@
+---
+// After checkout. Only shows the order's state: an online order is marked paid by the Stripe webhook alone,
+// never here (anyone could open this address). While the webhook hasn't arrived, the page checks again.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import OrderDetails from '../../components/OrderDetails.astro';
+import { orderNumber } from '../../lib/orders';
+import { formatPrice } from '../../lib/products';
+import { getOrder } from '../../lib/server/orders';
+
+Astro.response.headers.set('cache-control', 'private, no-store');
+const user = await Astro.locals.getUser();
+if (!user) return Astro.redirect(`/account/login?next=${encodeURIComponent(Astro.url.pathname + Astro.url.search)}`);
+const order = await getOrder(Astro.url.searchParams.get('order') ?? '', user.id);
+if (!order) return Astro.rewrite('/404');
+
+const waiting = order.status === 'awaiting_payment';
+const cancelled = order.status === 'cancelled';
+const heading = cancelled ? 'Payment not completed' : waiting ? 'Almost there' : 'Thank you for your order';
+---
+
+<BaseLayout title={heading} description="Your order" noindex>
+  <section class="mx-auto max-w-3xl px-4 py-16 sm:px-6 md:py-20">
+    <h1 class="text-4xl md:text-5xl">{heading}</h1>
+    <div class="mt-6 space-y-3 text-lg leading-relaxed" role="status">
+      {
+        cancelled ? (
+          <p>
+            The payment didn’t go through, so order {orderNumber(order.id)} was cancelled and nothing was charged.
+          </p>
+        ) : waiting ? (
+          <p data-waiting>
+            We’re waiting for your bank to confirm the payment for order {orderNumber(order.id)}. This page updates by
+            itself.
+          </p>
+        ) : order.paymentMethod === 'cod' ? (
+          <p>
+            Order {orderNumber(order.id)} is placed. Please pay the courier <strong>{formatPrice(order.totalCents)}</strong>{' '}
+            when your parcel arrives.
+          </p>
+        ) : (
+          <p>We’ve received your payment. Order {orderNumber(order.id)} is being prepared.</p>
+        )
+      }
+    </div>
+
+    <div class="mt-10 rounded-2xl border border-sand bg-white/50 p-6 sm:p-8">
+      <OrderDetails order={order} />
+    </div>
+
+    <p class="mt-8 flex flex-wrap gap-x-6 gap-y-3">
+      {cancelled ? <a href="/checkout" class="btn">Back to checkout</a> : <a href="/products" class="btn">Keep shopping</a>}
+      <a href="/account" class="link self-center">Your orders</a>
+    </p>
+  </section>
+</BaseLayout>
+
+<script>
+  // Waiting for Stripe's confirmation: look again every 3 seconds, for up to a minute.
+  if (document.querySelector('[data-waiting]')) {
+    const key = `moya-wait-${location.search}`;
+    const tries = Number(sessionStorage.getItem(key) ?? 0);
+    if (tries < 20) {
+      sessionStorage.setItem(key, String(tries + 1));
+      setTimeout(() => location.reload(), 3000);
+    } else {
+      const p = document.querySelector('[data-waiting]');
+      if (p) p.textContent += ' It’s taking longer than usual: you’ll see the payment in your orders as soon as it’s confirmed.';
+    }
+  }
+</script>

@@ -1,0 +1,55 @@
+---
+import { Font } from 'astro:assets';
+import '../styles/global.css';
+import SEO from '../components/SEO.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { site } from '../config/site';
+import Notice from '../components/Notice.astro';
+import Toast from '../components/Toast.astro';
+import { getShopSettings } from '../lib/server/settings';
+import { getCartCount } from '../lib/server/cart';
+
+type Props = import('astro/types').ComponentProps<typeof SEO>;
+const props = Astro.props;
+const { shopEnabled, cardEnabled, idealEnabled, codEnabled } = await getShopSettings();
+// The cart icon appears only while the shop is open.
+let cartCount = 0;
+if (shopEnabled) {
+  try {
+    cartCount = await getCartCount({ cookies: Astro.cookies, locals: Astro.locals });
+  } catch (err) {
+    console.error('[cart] count failed', err);
+  }
+}
+---
+
+<!doctype html>
+<html lang={site.lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f3ebe0" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- Preload only the files every page needs right away: heading font and regular body text. -->
+    <Font cssVariable="--font-playfair" preload />
+    <Font cssVariable="--font-lato" preload={[{ weight: '400', style: 'normal' }]} />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <SEO {...props} />
+  </head>
+  <body class="flex min-h-dvh flex-col">
+    <a
+      href="#main"
+      class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-cream focus:px-4 focus:py-2"
+      >Skip to content</a
+    >
+    <Header shopEnabled={shopEnabled} cartCount={cartCount} />
+    <main id="main" class="flex-1">
+      <Notice />
+      <slot />
+    </main>
+    <Footer shopEnabled={shopEnabled} cardEnabled={cardEnabled} idealEnabled={idealEnabled} codEnabled={codEnabled} />
+    <Toast />
+  </body>
+</html>

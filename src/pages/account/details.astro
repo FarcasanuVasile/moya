@@ -1,0 +1,33 @@
+---
+import AccountLayout from '../../layouts/AccountLayout.astro';
+import FormMessage from '../../components/FormMessage.astro';
+import { displayName } from '../../lib/account';
+
+const user = await Astro.locals.getUser();
+if (!user) return Astro.redirect('/account/login?next=/account/details');
+
+const name = displayName(user);
+const passwordChanged = Astro.url.searchParams.has('password');
+---
+
+<AccountLayout user={user} current="details" title="Your account">
+  <!-- The title is inside the box, so its top lines up with the menu on the left. -->
+  <div class="rounded-2xl border border-sand bg-white/50 p-8">
+    <h2 class="text-2xl">Account</h2>
+    {
+      passwordChanged && (
+        <div class="mt-4">
+          <FormMessage kind="success">Your password has been changed.</FormMessage>
+        </div>
+      )
+    }
+    <dl class="mt-6 grid gap-x-8 gap-y-4 sm:grid-cols-[8rem_minmax(0,1fr)]">
+      <dt class="font-bold">Name</dt>
+      <dd>{name || '—'}</dd>
+      <dt class="font-bold">Email</dt>
+      <dd class="break-all">{user.email}</dd>
+      <dt class="font-bold">Password</dt>
+      <dd><a href="/account/new-password" class="link">Change password</a></dd>
+    </dl>
+  </div>
+</AccountLayout>

@@ -1,0 +1,84 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import AddToCart from '../../components/AddToCart.astro';
+import ProductGallery from '../../components/ProductGallery.astro';
+import ProductSections from '../../components/ProductSections.astro';
+import { formatPrice, INFO_KEYS, paragraphsOf, type ProductInfo } from '../../lib/products';
+import { maxQuantity } from '../../lib/server/cart';
+import { getShopSettings } from '../../lib/server/settings';
+import { getProductImages, getRenamedSlug, getShopProduct, productImageUrl } from '../../lib/server/products';
+
+const product = await getShopProduct(Astro.params.slug ?? '');
+if (!product) {
+  // A renamed product: its old address leads to the new one.
+  const renamed = await getRenamedSlug(Astro.params.slug ?? '');
+  if (renamed) return Astro.redirect(`/products/${renamed}${Astro.url.search}`, 301);
+  return Astro.rewrite('/404');
+}
+
+const { shopEnabled } = await getShopSettings();
+const images = (await getProductImages(product.id)).map((i) => productImageUrl(i.path)).filter((u): u is string => !!u);
+const img = images[0];
+// First paragraph of the description, for search results and link previews.
+const summary = product.description.split(/\n\s*\n/)[0].replace(/\s+/g, ' ').slice(0, 160) || `${product.name} by Moya Aroma Therapy.`;
+const paragraphs = paragraphsOf(product.description);
+const info = Object.fromEntries(INFO_KEYS.map((k) => [k, product[k]])) as ProductInfo;
+---
+
+<BaseLayout title={product.name} description={summary} image={img} imageAlt={product.name} type="product">
+  <section class="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-20">
+    <p><a href="/products" class="link">← {shopEnabled ? 'Back to the shop' : 'All products'}</a></p>
+
+    <div class="mt-8 grid gap-10 md:grid-cols-2 md:gap-16">
+      <ProductGallery name={product.name} images={images} />
+
+      <div>
+        <h1 class="text-4xl md:text-5xl">{product.name}</h1>
+        {
+          (shopEnabled || product.size) && (
+            <p class="mt-4 flex flex-wrap items-center gap-x-4">
+              {shopEnabled && <span class="text-2xl">{formatPrice(product.price_cents)}</span>}
+              {product.size && (
+                <span class={shopEnabled ? 'text-lg text-ink/80' : 'text-lg'}>
+                  {shopEnabled && <span aria-hidden="true">· </span>}
+                  <span class="sr-only">Size: </span>
+                  {product.size}
+                </span>
+              )}
+              {shopEnabled && product.stock > 0 && product.stock <= 5 && <span class="text-sm">Only {product.stock} left</span>}
+            </p>
+          )
+        }
+
+        {paragraphs.length > 0 && (
+          <div class="mt-6 space-y-4 text-lg leading-relaxed">
+            {paragraphs.map((p, i) => {
+              // The first line of the description is bold (e.g. "A refreshing sensation.").
+              if (i > 0) return <p class="whitespace-pre-line">{p}</p>;
+              const [first, ...rest] = p.split('\n');
+              return (
+                <p class="whitespace-pre-line">
+                  <strong>{first}</strong>
+                  {rest.length > 0 && `\n${rest.join('\n')}`}
+                </p>
+              );
+            })}
+          </div>
+        )}
+
+        {
+          shopEnabled && (
+            <AddToCart
+              productId={product.id}
+              productName={product.name}
+              max={maxQuantity(product.stock)}
+              back={`/products/${product.slug}`}
+            />
+          )
+        }
+
+        <ProductSections info={info} usage={product.usage} benefits={product.benefits} />
+      </div>
+    </div>
+  </section>
+</BaseLayout>

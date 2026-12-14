@@ -1,0 +1,88 @@
+---
+/**
+ * Payment badges for the footer. Drawn inline (no image requests).
+ * Keep this list in step with the payment methods offered at checkout (PAYMENT_METHODS in src/lib/orders.ts).
+ */
+const badge = 'flex h-6 shrink-0 items-center rounded border border-ink/20 bg-white';
+
+interface Props {
+  /** Show the card badges (Visa, Mastercard, Apple Pay, Google Pay): false when card payments are off. */
+  cards?: boolean;
+  /** Show the iDEAL badge: false when iDEAL is off. */
+  ideal?: boolean;
+  /** Show the Pay on delivery badge: false when it's off. */
+  cod?: boolean;
+}
+const { cards = true, ideal = true, cod = true } = Astro.props;
+---
+
+{
+  (cards || ideal || cod) && (
+<ul class="flex flex-wrap items-center gap-2" aria-label="Payment methods we accept">
+  {
+    ideal && (
+  <li>
+    <svg class="h-6 w-[46px] shrink-0" viewBox="0 0 46 24" role="img" aria-label="iDEAL">
+      <rect x="0.5" y="0.5" width="45" height="23" rx="3.5" fill="#fff" stroke="#403e3e" stroke-opacity=".2"></rect>
+      <text x="23" y="16" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="800">
+        <tspan fill="#000">i</tspan><tspan fill="#cc0066">DEAL</tspan>
+      </text>
+    </svg>
+  </li>
+    )
+  }
+  {
+    cards && (
+      <>
+  <li>
+    <svg class="h-6 w-[38px] shrink-0" viewBox="0 0 38 24" role="img" aria-label="Visa">
+      <rect x="0.5" y="0.5" width="37" height="23" rx="3.5" fill="#fff" stroke="#403e3e" stroke-opacity=".2"></rect>
+      <text x="19" y="16" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="800" font-style="italic" fill="#1a1f71">VISA</text>
+    </svg>
+  </li>
+  <li>
+    <svg class="h-6 w-[38px] shrink-0" viewBox="0 0 38 24" role="img" aria-label="Mastercard">
+      <defs>
+        <clipPath id="mc-left"><circle cx="15.5" cy="12" r="7"></circle></clipPath>
+      </defs>
+      <rect x="0.5" y="0.5" width="37" height="23" rx="3.5" fill="#fff" stroke="#403e3e" stroke-opacity=".2"></rect>
+      <circle cx="15.5" cy="12" r="7" fill="#eb001b"></circle>
+      <circle cx="22.5" cy="12" r="7" fill="#f79e1b"></circle>
+      <circle cx="22.5" cy="12" r="7" fill="#ff5f00" clip-path="url(#mc-left)"></circle>
+    </svg>
+  </li>
+  <li>
+    <svg class="h-6 w-[38px] shrink-0" viewBox="0 0 38 24" role="img" aria-label="Apple Pay">
+      <rect x="0.5" y="0.5" width="37" height="23" rx="3.5" fill="#fff" stroke="#403e3e" stroke-opacity=".2"></rect>
+      <text x="19" y="15" text-anchor="middle" font-family="-apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="7.5" font-weight="600" fill="#000">Apple Pay</text>
+    </svg>
+  </li>
+  <li>
+    <svg class="h-6 w-[38px] shrink-0" viewBox="0 0 38 24" role="img" aria-label="Google Pay">
+      <rect x="0.5" y="0.5" width="37" height="23" rx="3.5" fill="#fff" stroke="#403e3e" stroke-opacity=".2"></rect>
+      <text x="19" y="15.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700">
+        <tspan fill="#4285f4">G</tspan><tspan fill="#5f6368"> Pay</tspan>
+      </text>
+    </svg>
+  </li>
+      </>
+    )
+  }
+  {
+    cod && (
+  <li>
+    <span class:list={[badge, 'gap-1.5 px-2 text-xs font-bold text-ink']}>
+      <!-- Banknote -->
+      <svg class="size-4 shrink-0 text-sage-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="2" y="6" width="20" height="12" rx="2"></rect>
+        <circle cx="12" cy="12" r="2.5"></circle>
+        <path d="M6 10v4M18 10v4"></path>
+      </svg>
+      Pay on delivery
+    </span>
+  </li>
+    )
+  }
+</ul>
+  )
+}

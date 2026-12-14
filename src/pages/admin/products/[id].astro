@@ -1,0 +1,52 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import ProductForm from '../../../components/admin/ProductForm.astro';
+import { requireAdmin } from '../../../lib/server/admin';
+import { handleProductPost, productToValues } from '../../../lib/server/product-form';
+import { deleteProduct, getProduct, getProductImages, productImageUrl } from '../../../lib/server/products';
+
+const admin = await requireAdmin(Astro);
+if (admin instanceof Response) return admin;
+
+const id = Astro.params.id!;
+const product = await getProduct(id);
+if (!product) return Astro.rewrite('/404');
+
+let state = { values: productToValues(product), errors: {}, formError: '' };
+if (Astro.request.method === 'POST') {
+  if (Astro.url.searchParams.get('action') === 'delete') {
+    await deleteProduct(Astro.locals.supabase(), id);
+    return Astro.redirect('/admin/products?deleted=1', 303);
+  }
+  const result = await handleProductPost(Astro, id);
+  if (result instanceof Response) return result;
+  state = result;
+}
+const photos = (await getProductImages(id)).map((img) => ({ id: img.id, url: productImageUrl(img.path) }));
+---
+
+<AdminLayout current="products" title={product.name} heading={`Edit “${product.name}”`}>
+  <a slot="actions" href="/admin/products" class="link">← All products</a>
+  <div class="max-w-2xl">
+    <ProductForm {...state} photos={photos} submitLabel="Save changes" />
+
+    <form method="post" action={`/admin/products/${id}?action=delete`} class="mt-16 border-t border-sand pt-8" data-confirm-delete>
+      <h3 class="text-xl">Delete this product</h3>
+      <p class="mt-2 leading-relaxed">
+        This removes it and its photos for good. To take it out of the shop for a while, set its status to Hidden instead.
+      </p>
+      <button
+        type="submit"
+        class="mt-4 rounded-full border-2 border-red-800 px-6 py-2.5 font-semibold text-red-800 transition-colors hover:bg-red-800 hover:text-white"
+      >
+        Delete product
+      </button>
+    </form>
+  </div>
+</AdminLayout>
+
+<script>
+  document.querySelector('[data-confirm-delete]')?.addEventListener('submit', (e) => {
+    if (!confirm('Delete this product for good?')) e.preventDefault();
+  });
+</script>

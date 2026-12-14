@@ -1,0 +1,112 @@
+---
+// The product page's information sections: Details, Benefits and characteristics, How to use, Product information.
+// Collapsible on phones (closed at
+// first), always open from the md breakpoint. Sections with nothing filled in are left out.
+import { DETAIL_FIELDS, paragraphsOf, type ProductInfo, type UsageItem } from '../lib/products';
+
+interface Props {
+  info: ProductInfo;
+  /** "How to use" list: "Diffuser: Add the recommended amount…". */
+  usage: UsageItem[];
+  /** "Benefits and characteristics" lines. */
+  benefits: string[];
+}
+const { info, usage, benefits } = Astro.props;
+
+const details = DETAIL_FIELDS.filter((f) => info[f.key]);
+const sections = [
+  ...(details.length ? [{ key: 'details', label: 'Details' }] : []),
+  ...(benefits.length ? [{ key: 'benefits', label: 'Benefits and characteristics' }] : []),
+  ...(usage.length ? [{ key: 'usage', label: 'How to use' }] : []),
+  ...(info.packaging ? [{ key: 'info', label: 'Product information' }] : []),
+];
+---
+
+{
+  sections.length > 0 && (
+    <div class="mt-10 divide-y divide-sand border-y border-sand" data-product-sections>
+      {sections.map((section) => (
+        <details class="group" data-product-section>
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-4 md:cursor-default md:pb-2 [&::-webkit-details-marker]:hidden">
+            <h2 class="text-2xl">{section.label}</h2>
+            <svg viewBox="0 0 24 24" class="size-5 shrink-0 transition-transform group-open:rotate-180 md:hidden" aria-hidden="true">
+              <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </summary>
+          <div class="pb-6 leading-relaxed">
+            {section.key === 'details' ? (
+              <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
+                {details.map((f) => (
+                  <>
+                    <dt class="font-bold">{f.label}</dt>
+                    <dd class={f.key === 'botanical_name' ? 'italic' : undefined}>{info[f.key]}</dd>
+                  </>
+                ))}
+              </dl>
+            ) : section.key === 'benefits' ? (
+              <ul class="space-y-2">
+                {benefits.map((b) => (
+                  <li class="flex gap-3">
+                    <svg viewBox="0 0 24 24" class="mt-1 size-4 shrink-0 text-sage-dark" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M5 12.5l4.5 4.5L19 7.5" />
+                    </svg>
+                    <span>{b}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : section.key === 'info' ? (
+              <div class="space-y-4">
+                {paragraphsOf(info.packaging).map((p) => (
+                  <p class="whitespace-pre-line">{p}</p>
+                ))}
+              </div>
+            ) : (
+              <ul class="space-y-3">
+                {usage.map((u) => (
+                  <li class="flex gap-3">
+                    <span class="mt-2.5 size-1.5 shrink-0 rounded-full bg-sage-dark" aria-hidden="true" />
+                    <p>
+                      {u.title && <strong>{u.title}: </strong>}
+                      {u.text}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </details>
+      ))}
+    </div>
+  )
+}
+
+<style>
+  /* From md up the sections are always open, even before (or without) JavaScript, where supported. */
+  @media (min-width: 48rem) {
+    [data-product-section]::details-content {
+      content-visibility: visible;
+    }
+  }
+</style>
+
+<script>
+  // From md up: open every section and stop the headings from closing them.
+  // On phones they start closed, also after the window narrows from desktop size.
+  const wide = matchMedia('(min-width: 48rem)');
+  const sections = [...document.querySelectorAll<HTMLDetailsElement>('[data-product-section]')];
+  const apply = () => {
+    for (const d of sections) {
+      const summary = d.querySelector('summary')!;
+      d.open = wide.matches;
+      if (wide.matches) summary.tabIndex = -1;
+      else summary.removeAttribute('tabindex');
+    }
+  };
+  for (const d of sections) {
+    d.querySelector('summary')!.addEventListener('click', (e) => {
+      if (wide.matches) e.preventDefault();
+    });
+  }
+  wide.addEventListener('change', apply);
+  apply();
+</script>

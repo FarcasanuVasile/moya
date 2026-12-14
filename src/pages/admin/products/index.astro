@@ -1,0 +1,65 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import FormMessage from '../../../components/FormMessage.astro';
+import { requireAdmin } from '../../../lib/server/admin';
+import { formatPrice } from '../../../lib/products';
+import { getAllProducts, productImageUrl } from '../../../lib/server/products';
+
+const admin = await requireAdmin(Astro);
+if (admin instanceof Response) return admin;
+
+const products = await getAllProducts();
+const savedId = Astro.url.searchParams.get('saved');
+const saved = savedId ? products.find((p) => p.id === savedId) : undefined;
+const deleted = Astro.url.searchParams.has('deleted');
+---
+
+<AdminLayout current="products" title="Products">
+  {saved && <div class="mb-8"><FormMessage kind="success">“{saved.name}” has been saved.</FormMessage></div>}
+  {deleted && <div class="mb-8"><FormMessage kind="success">The product has been deleted.</FormMessage></div>}
+
+  <a slot="actions" href="/admin/products/new" class="btn">Add product</a>
+
+  {
+    products.length === 0 ? (
+      <p>No products yet. Add the first one.</p>
+    ) : (
+      <ul class="divide-y divide-sand border-y border-sand">
+        {products.map((p) => {
+          const img = productImageUrl(p.image_path);
+          return (
+            <li>
+              <a href={`/admin/products/${p.id}`} class="group flex items-center gap-4 py-4 transition-colors hover:bg-sand/20">
+                {img ? (
+                  <img src={img} alt="" loading="lazy" class="size-16 shrink-0 rounded-lg border border-sand object-cover" />
+                ) : (
+                  <span class="flex size-16 shrink-0 items-center justify-center rounded-lg border border-dashed border-ink/65 text-xs">
+                    No photo
+                  </span>
+                )}
+                <span class="min-w-0 flex-1">
+                  <span class="block font-bold text-sage-dark group-hover:underline">{p.name}</span>
+                  <span class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                    <span>{formatPrice(p.price_cents)}</span>
+                    <span class:list={[p.stock === 0 && 'font-bold text-red-800']}>
+                      {p.stock === 0 ? 'Out of stock' : `${p.stock} in stock`}
+                    </span>
+                    <span
+                      class:list={[
+                        'rounded-full border px-2 text-xs leading-5 font-bold',
+                        p.is_visible ? 'border-sage-dark text-sage-dark' : 'border-ink/65 text-ink',
+                      ]}
+                    >
+                      <span class="sr-only">Status: </span>
+                      {p.is_visible ? 'Visible' : 'Hidden'}
+                    </span>
+                  </span>
+                </span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    )
+  }
+</AdminLayout>

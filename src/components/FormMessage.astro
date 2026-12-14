@@ -1,0 +1,19 @@
+---
+// A message above a form: an error (announced at once) or a confirmation.
+interface Props {
+  kind?: 'error' | 'success';
+}
+const { kind = 'error' } = Astro.props;
+---
+
+{
+  kind === 'error' ? (
+    <p role="alert" class="rounded-lg border border-red-800 bg-white/50 p-4 text-red-800">
+      <slot />
+    </p>
+  ) : (
+    <p role="status" class="rounded-lg border border-sage-dark bg-white/50 p-4">
+      <slot />
+    </p>
+  )
+}

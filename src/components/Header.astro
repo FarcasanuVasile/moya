@@ -1,0 +1,150 @@
+---
+import { Image } from 'astro:assets';
+import logo from '../assets/logo.png';
+import { getNavLinks, site } from '../config/site';
+
+interface Props {
+  shopEnabled: boolean;
+  /** Items in the cart, for the badge. */
+  cartCount?: number;
+}
+const { shopEnabled, cartCount = 0 } = Astro.props;
+const navLinks = getNavLinks(shopEnabled);
+
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const isActive = (href: string) => (href === '/' ? path === '/' : path === href || path.startsWith(`${href}/`));
+---
+
+<header class="sticky top-0 z-40 border-b border-sand bg-cream/95 backdrop-blur">
+  <div class="mx-auto flex h-20 max-w-6xl items-center justify-between px-4 sm:px-6">
+    <a href="/" class="-m-1 p-1" aria-label={`${site.name}, home`}>
+      <!-- Transparent wordmark (made from src/assets/logo.jpeg), 927×302. -->
+      <Image src={logo} alt="" height={48} densities={[1, 2]} loading="eager" class="h-10 w-auto sm:h-12" />
+    </a>
+
+    <div class="flex items-center gap-1 md:gap-5 lg:gap-8">
+    <!-- Desktop menu -->
+    <nav aria-label="Main" class="hidden md:block">
+      <ul class="flex items-center gap-5 lg:gap-8">
+        {
+          navLinks.map(({ href, label }) => (
+            <li>
+              <a
+                href={href}
+                aria-current={isActive(href) ? 'page' : undefined}
+                class="border-b-2 border-transparent py-1 text-sm font-medium uppercase tracking-widest text-sage-dark transition-colors hover:border-sand aria-[current=page]:border-sage-dark"
+              >
+                {label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <!-- Icons (cart, account) and the mobile menu button, kept close together. -->
+    <div class="flex items-center md:-mr-3">
+    {
+      shopEnabled && (
+        <a
+          href="/cart"
+          data-cart-link
+          aria-current={isActive('/cart') ? 'page' : undefined}
+          class="relative inline-flex size-12 items-center justify-center rounded-full text-sage-dark transition-colors hover:bg-sand/40 aria-[current=page]:bg-sand/40"
+          aria-label={cartCount ? `Cart, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}` : 'Cart, empty'}
+          title="Cart"
+        >
+          <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 8h14l-1.2 11.1a1 1 0 0 1-1 .9H7.2a1 1 0 0 1-1-.9L5 8z"></path>
+            <path d="M9 10V7a3 3 0 0 1 6 0v3"></path>
+          </svg>
+          {/* Always rendered (hidden when 0), so the cart script can update it. */}
+          <span
+            data-cart-badge
+            hidden={cartCount === 0}
+            class="absolute top-1.5 right-1 min-w-5 rounded-full bg-sage-dark px-1 text-center text-xs leading-5 font-bold text-white"
+            aria-hidden="true"
+          >
+            {cartCount > 99 ? '99+' : cartCount}
+          </span>
+        </a>
+      )
+    }
+
+    <!-- Account: the page itself sends guests to log in. -->
+    <a
+      href="/account"
+      aria-current={isActive('/account') ? 'page' : undefined}
+      class="inline-flex size-12 items-center justify-center rounded-full text-sage-dark transition-colors hover:bg-sand/40 aria-[current=page]:bg-sand/40"
+      aria-label="Your account"
+      title="Your account"
+    >
+      <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+        <circle cx="12" cy="8" r="4"></circle>
+        <path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"></path>
+      </svg>
+    </a>
+
+    <!-- Mobile menu button -->
+    <button
+      type="button"
+      id="menu-toggle"
+      class="-mr-2 inline-flex size-12 items-center justify-center rounded-full text-sage-dark transition-colors hover:bg-sand/40 md:hidden"
+      aria-controls="mobile-menu"
+      aria-expanded="false"
+      aria-label="Open menu"
+    >
+      <svg class="menu-icon-open size-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+        <path d="M4 7h16M4 12h16M4 17h16"></path>
+      </svg>
+      <svg class="menu-icon-close hidden size-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+        <path d="M6 6l12 12M18 6L6 18"></path>
+      </svg>
+    </button>
+    </div>
+    </div>
+  </div>
+
+  <!-- Mobile menu panel -->
+  <nav id="mobile-menu" aria-label="Main" class="hidden border-t border-sand md:hidden">
+    <ul class="mx-auto max-w-6xl divide-y divide-sand px-4 sm:px-6">
+      {
+        navLinks.map(({ href, label }) => (
+          <li>
+            <a
+              href={href}
+              aria-current={isActive(href) ? 'page' : undefined}
+              class="block py-4 text-base font-medium uppercase tracking-widest text-sage-dark transition-colors hover:bg-sand/30 aria-[current=page]:underline aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8"
+            >
+              {label}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
+</header>
+
+<script>
+  const button = document.getElementById('menu-toggle')!;
+  const menu = document.getElementById('mobile-menu')!;
+  const desktop = window.matchMedia('(min-width: 48rem)'); // Tailwind's md breakpoint
+
+  function setOpen(open: boolean) {
+    button.setAttribute('aria-expanded', String(open));
+    button.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    button.querySelector('.menu-icon-open')!.classList.toggle('hidden', open);
+    button.querySelector('.menu-icon-close')!.classList.toggle('hidden', !open);
+    menu.classList.toggle('hidden', !open);
+  }
+
+  button.addEventListener('click', () => setOpen(button.getAttribute('aria-expanded') !== 'true'));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && button.getAttribute('aria-expanded') === 'true') {
+      setOpen(false);
+      button.focus();
+    }
+  });
+  // Close the panel if the window grows to desktop width while it's open.
+  desktop.addEventListener('change', (e) => e.matches && setOpen(false));
+</script>

@@ -1,0 +1,36 @@
+---
+import AccountLayout from '../../../layouts/AccountLayout.astro';
+import OrderDetails from '../../../components/OrderDetails.astro';
+import OrderStatus from '../../../components/OrderStatus.astro';
+import { orderNumber } from '../../../lib/orders';
+import { getOrder } from '../../../lib/server/orders';
+
+const user = await Astro.locals.getUser();
+if (!user) return Astro.redirect(`/account/login?next=${encodeURIComponent(Astro.url.pathname)}`);
+// Another customer's order looks exactly like a missing one.
+const order = await getOrder(Astro.params.id!, user.id);
+if (!order) return Astro.rewrite('/404');
+const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+---
+
+<AccountLayout user={user} current="orders" title={`Order ${orderNumber(order.id)}`}>
+  <div class="rounded-2xl border border-sand bg-white/50 p-8">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <h2 class="text-2xl">Order {orderNumber(order.id)}</h2>
+      <a href="/account" class="link">← All orders</a>
+    </div>
+    <p class="mt-2 flex flex-wrap items-center gap-3">
+      <span>Placed on {date.format(order.createdAt)}</span>
+      <OrderStatus status={order.status} />
+    </p>
+    {
+      order.status === 'awaiting_payment' && (
+        <p class="mt-4">
+          The online payment hasn’t been confirmed yet. If you left the payment page, the order is cancelled by itself
+          within about 30 minutes and nothing is charged.
+        </p>
+      )
+    }
+    <div class="mt-8"><OrderDetails order={order} /></div>
+  </div>
+</AccountLayout>

@@ -1,0 +1,125 @@
+---
+import { Image } from 'astro:assets';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import logo from '../assets/logo.png';
+
+// "Our values" cards, each with a small line icon (SVG paths on a 24×24 grid).
+const VALUES = [
+  {
+    name: 'Simplicity',
+    text: 'We believe in a focused product selection and uncomplicated customer experience.',
+    icon: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z'], // circle
+  },
+  {
+    name: 'Transparency',
+    text: 'We want customers to have access to clear information about our products, ingredients and safe use.',
+    icon: ['M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z'], // eye
+  },
+  {
+    name: 'Responsibility',
+    text: 'We aim to make conscious decisions regarding sourcing, packaging, product quality and business operations.',
+    icon: ['M5 19c0-8 5-14 15-14 0 10-6 15-14 15', 'M5 19c3-4 6-7 10-9'], // leaf
+  },
+  {
+    name: 'Accessibility',
+    text: 'We want to offer an approachable product range and build a brand that is welcoming to different consumers.',
+    icon: ['M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z'], // heart
+  },
+];
+---
+
+<BaseLayout
+  title="Our brand"
+  description="The story behind MOYA: a student entrepreneurship project introducing four French essential oils through an accessible, responsible brand."
+>
+  <!-- The story behind MOYA -->
+  <section class="mx-auto max-w-3xl px-4 py-20 sm:px-6 md:py-28" aria-labelledby="story-heading">
+    <p class="text-sm font-bold tracking-[0.2em] text-sage-dark uppercase">Meet our brand</p>
+    <h1 id="story-heading" class="mt-3 text-4xl leading-tight text-balance sm:text-5xl md:text-6xl">The story behind MOYA</h1>
+    <p class="mt-8 font-serif text-xl leading-relaxed text-sage-dark italic md:text-2xl">
+      MOYA started with a simple idea: to introduce essential oils through an accessible and thoughtfully developed brand.
+    </p>
+    <hr class="my-10 w-16 border-sand" />
+    <div class="space-y-5 text-lg leading-relaxed">
+      <p>
+        As a student entrepreneurship project, we wanted to create more than just a product. We wanted to develop a
+        business concept that combines market research, marketing, product development and responsible business
+        practices.
+      </p>
+      <p>
+        Our interest in the wellness and self-care market inspired us to explore essential oils and their place in
+        everyday lifestyles.
+      </p>
+      <p>
+        Through market observations, consumer research, interviews and competitor analysis, we developed a product concept
+        focused on four essential oils: lavender, rosemary, peppermint and eucalyptus.
+      </p>
+      <p>
+        Rather than launching with a large collection, we decided to begin with a focused selection of products. This
+        allows us to introduce the brand, evaluate customer preferences and learn from the market.
+      </p>
+      <p>MOYA represents our ambition to turn an initial business idea into a recognisable and responsible brand.</p>
+    </div>
+  </section>
+
+  <!-- Our mission: on a lighter band, the mission itself in large type. -->
+  <section class="border-y border-sand bg-white/40" aria-labelledby="mission-heading">
+    <div class="mx-auto max-w-3xl px-4 py-20 text-center sm:px-6 md:py-24">
+      <h2 id="mission-heading" class="text-sm font-bold tracking-[0.2em] text-sage-dark uppercase font-sans">Our mission</h2>
+      <p class="mt-6 font-serif text-2xl leading-snug text-balance md:text-3xl">
+        Our mission is to make nature-inspired essential oils accessible to consumers through a focused product range,
+        transparent product information and an approachable brand identity.
+      </p>
+      <hr class="mx-auto my-10 w-16 border-sand" />
+      <p class="mx-auto max-w-xl text-lg leading-relaxed">
+        We want to create a brand that values simplicity, quality and responsible business development.
+      </p>
+    </div>
+  </section>
+
+  <!-- Our vision: heading on the left, text on the right (stacked on phones). -->
+  <section class="mx-auto max-w-5xl px-4 py-20 sm:px-6 md:py-28" aria-labelledby="vision-heading">
+    <div class="grid gap-8 md:grid-cols-5 md:gap-16">
+      <h2 id="vision-heading" class="text-4xl leading-tight md:col-span-2 md:text-5xl">Our vision</h2>
+      <p class="text-lg leading-relaxed md:col-span-3 md:border-l md:border-sand md:pl-12">
+        Our vision is to develop MOYA into a recognisable essential oils brand that connects nature-inspired products with
+        modern everyday lifestyles. We aim to grow through customer feedback, product development, responsible sourcing
+        and continuous improvement.
+      </p>
+    </div>
+  </section>
+
+  <!-- Our values: four cards on a lighter band (2 per row on tablets, 4 on desktop). -->
+  <section class="border-y border-sand bg-white/40" aria-labelledby="values-heading">
+    <div class="mx-auto max-w-6xl px-4 py-20 sm:px-6 md:py-24">
+      <h2 id="values-heading" class="text-center text-4xl leading-tight md:text-5xl">Our values</h2>
+      <ul class="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        {
+          VALUES.map((value) => (
+            <li class="rounded-2xl border border-sand bg-cream p-6">
+              <span class="grid size-12 place-items-center rounded-full bg-white text-sage-dark" aria-hidden="true">
+                <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  {value.icon.map((d) => (
+                    <path d={d} />
+                  ))}
+                </svg>
+              </span>
+              <h3 class="mt-5 text-2xl">{value.name}</h3>
+              <p class="mt-2 leading-relaxed">{value.text}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <!-- Why the name MOYA? The wordmark above a short, centred text. -->
+  <section class="mx-auto max-w-3xl px-4 py-20 text-center sm:px-6 md:py-28" aria-labelledby="name-heading">
+    <Image src={logo} alt="" height={96} densities={[1, 2]} class="mx-auto h-16 w-auto md:h-20" />
+    <h2 id="name-heading" class="mt-10 text-4xl leading-tight md:text-5xl">Why the name MOYA?</h2>
+    <p class="mx-auto mt-6 max-w-2xl text-lg leading-relaxed">
+      MOYA represents the identity of our project and the brand we want to build: simple, modern and connected to nature.
+      It reflects our ambition to create a brand with its own personality and a clear place in the wellness market.
+    </p>
+  </section>
+</BaseLayout>

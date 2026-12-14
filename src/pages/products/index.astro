@@ -1,0 +1,54 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ProductCard from '../../components/ProductCard.astro';
+import { getShopSettings } from '../../lib/server/settings';
+import { getShopProducts, type Product } from '../../lib/server/products';
+
+const { shopEnabled } = await getShopSettings();
+let products: Product[] = [];
+let loadError = false;
+try {
+  products = await getShopProducts();
+} catch (err) {
+  console.error('[shop] loading products failed', err);
+  loadError = true;
+  Astro.response.status = 503;
+}
+const heading = shopEnabled ? 'Shop' : 'Our products';
+---
+
+<BaseLayout
+  title={heading}
+  description="Essential oils and aromatherapy products by Moya Aroma Therapy."
+>
+  <section class="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24">
+    <header class="max-w-3xl">
+      <p class="text-sm font-bold tracking-[0.2em] text-sage-dark uppercase">{heading}</p>
+      <h1 class="mt-3 text-4xl leading-tight text-balance sm:text-5xl md:text-6xl">Discover the MOYA collection</h1>
+      <p class="mt-6 font-serif text-xl text-sage-dark italic md:text-2xl">Four selected essential oils. Four distinctive aromas.</p>
+      <div class="mt-6 max-w-2xl space-y-4 text-lg leading-relaxed">
+        <p>
+          Our initial collection consists of lavender, rosemary, peppermint and eucalyptus. Each product has its own
+          characteristic aroma and identity.
+        </p>
+        <p>Explore the collection and discover which scent you prefer.</p>
+      </div>
+    </header>
+
+    {
+      loadError ? (
+        <p class="mt-12 rounded-2xl border border-sand bg-white/50 p-8">
+          Sorry, the products can’t be shown right now. Please try again in a moment.
+        </p>
+      ) : products.length === 0 ? (
+        <p class="mt-12 rounded-2xl border border-sand bg-white/50 p-8">New products are coming soon.</p>
+      ) : (
+        <ul class="mt-12 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4 lg:gap-y-12">
+          {products.map((p, i) => (
+            <ProductCard product={p} shopEnabled={shopEnabled} eager={i < 4} />
+          ))}
+        </ul>
+      )
+    }
+  </section>
+</BaseLayout>

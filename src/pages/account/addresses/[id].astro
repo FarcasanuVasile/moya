@@ -1,0 +1,31 @@
+---
+import AccountLayout from '../../../layouts/AccountLayout.astro';
+import AddressForm from '../../../components/account/AddressForm.astro';
+import type { AddressErrors } from '../../../lib/addresses';
+import { getAddress } from '../../../lib/server/addresses';
+import { handleAddressPost } from '../../../lib/server/address-form';
+
+const user = await Astro.locals.getUser();
+if (!user) return Astro.redirect(`/account/login?next=${encodeURIComponent(Astro.url.pathname)}`);
+
+// Someone else's address (or a made-up id) looks exactly like a missing one.
+const address = await getAddress(user.id, Astro.params.id!);
+if (!address) return Astro.rewrite('/404');
+
+const { id, ...values } = address;
+let state = { values, errors: {} as AddressErrors, formError: '' };
+if (Astro.request.method === 'POST') {
+  const result = await handleAddressPost(Astro, user.id, id);
+  if (result instanceof Response) return result;
+  state = result;
+}
+---
+
+<AccountLayout user={user} current="addresses" title="Edit address">
+  <div class="rounded-2xl border border-sand bg-white/50 p-8">
+    <h2 class="text-2xl">Edit address</h2>
+    <div class="mt-6">
+      <AddressForm {...state} submitLabel="Save changes" isCurrentDefault={address.isDefault} />
+    </div>
+  </div>
+</AccountLayout>

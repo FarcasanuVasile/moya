@@ -1,0 +1,98 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import FormMessage from '../../../components/FormMessage.astro';
+import OrderDetails from '../../../components/OrderDetails.astro';
+import OrderStatus from '../../../components/OrderStatus.astro';
+import { requireAdmin } from '../../../lib/server/admin';
+import { isOnlinePayment, orderNumber } from '../../../lib/orders';
+import { getOrder, updateOrderStatus, type AdminOrderAction } from '../../../lib/server/orders';
+
+const admin = await requireAdmin(Astro);
+if (admin instanceof Response) return admin;
+
+const id = Astro.params.id!;
+const MESSAGES: Record<string, string> = {
+  ship: 'Marked as shipped.',
+  deliver: 'Marked as delivered.',
+  cancel: 'The order is cancelled and its products are back in stock.',
+  failed: 'That change isn’t possible any more (the order may have changed meanwhile). Please check it below.',
+};
+
+if (Astro.request.method === 'POST') {
+  const action = (await Astro.request.formData()).get('intent');
+  let done = false;
+  if (action === 'ship' || action === 'deliver' || action === 'cancel') {
+    try {
+      done = await updateOrderStatus(Number(id), action as AdminOrderAction);
+    } catch (err) {
+      console.error('[admin] order update failed', err);
+    }
+  }
+  return Astro.redirect(`/admin/orders/${id}?done=${done ? action : 'failed'}`, 303);
+}
+
+const order = await getOrder(id);
+if (!order) return Astro.rewrite('/404');
+const message = MESSAGES[Astro.url.searchParams.get('done') ?? ''];
+const date = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Europe/Amsterdam' });
+const paidOnline = isOnlinePayment(order.paymentMethod) && order.paymentStatus === 'paid';
+---
+
+<AdminLayout current="orders" title={`Order ${orderNumber(order.id)}`}>
+  <a slot="actions" href="/admin/orders" class="link">← All orders</a>
+
+  {
+    message && (
+      <div class="mb-6">
+        <FormMessage kind={Astro.url.searchParams.get('done') === 'failed' ? 'error' : 'success'}>{message}</FormMessage>
+      </div>
+    )
+  }
+
+  <p class="flex flex-wrap items-center gap-3">
+    <span>Placed on {date.format(order.createdAt)}</span>
+    <OrderStatus status={order.status} />
+  </p>
+  {
+    order.status === 'cancelled' && paidOnline && (
+      <p class="mt-4 font-bold text-red-800">This order was paid: refund the payment in the Stripe dashboard.</p>
+    )
+  }
+
+  <div class="mt-8"><OrderDetails order={order} showEmail /></div>
+
+  {
+    ['awaiting_payment', 'processing', 'shipped'].includes(order.status) && (
+      <form method="post" class="mt-10 flex flex-wrap items-center gap-4 border-t border-sand pt-8" data-order-actions>
+        {order.status === 'processing' && (
+          <button type="submit" name="intent" value="ship" class="btn">
+            Mark as shipped
+          </button>
+        )}
+        {order.status === 'shipped' && (
+          <button type="submit" name="intent" value="deliver" class="btn">
+            {order.paymentMethod === 'cod' ? 'Mark as delivered and paid' : 'Mark as delivered'}
+          </button>
+        )}
+        {(order.status === 'processing' || order.status === 'awaiting_payment') && (
+          <button
+            type="submit"
+            name="intent"
+            value="cancel"
+            data-confirm={paidOnline ? 'Cancel this paid order? You’ll need to refund it in Stripe.' : 'Cancel this order? Its products go back in stock.'}
+            class="rounded-full border-2 border-red-800 px-6 py-2.5 font-semibold text-red-800 transition-colors hover:bg-red-800 hover:text-white"
+          >
+            Cancel order
+          </button>
+        )}
+      </form>
+    )
+  }
+</AdminLayout>
+
+<script>
+  document.querySelector('[data-order-actions]')?.addEventListener('submit', (e) => {
+    const message = (e.submitter as HTMLElement | null)?.dataset.confirm;
+    if (message && !confirm(message)) e.preventDefault();
+  });
+</script>

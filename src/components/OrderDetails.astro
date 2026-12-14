@@ -1,0 +1,83 @@
+---
+// An order's items, totals, delivery address and payment. Used on the thank-you page, the customer's order
+// page and the admin's.
+import type { OrderDetail } from '../lib/server/orders';
+import { formatPrice } from '../lib/products';
+import { countryName } from '../lib/addresses';
+import { PAYMENT_METHODS } from '../lib/orders';
+
+interface Props {
+  order: OrderDetail;
+  /** Show the customer's email (admin). */
+  showEmail?: boolean;
+}
+const { order, showEmail = false } = Astro.props;
+const a = order.address;
+const paymentText =
+  order.paymentStatus === 'paid'
+    ? 'Paid'
+    : order.status === 'cancelled'
+      ? 'Not paid'
+      : order.paymentMethod === 'cod'
+        ? 'To pay on delivery'
+        : 'Awaiting payment';
+---
+
+<div class="grid gap-8">
+  <table class="w-full text-left">
+    <caption class="sr-only">Items</caption>
+    <thead class="border-b border-sand text-sm">
+      <tr>
+        <th scope="col" class="py-2 pr-4 font-bold">Product</th>
+        <th scope="col" class="py-2 pr-4 text-right font-bold">Quantity</th>
+        <th scope="col" class="py-2 text-right font-bold">Price</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-sand">
+      {
+        order.items.map((i) => (
+          <tr>
+            <td class="py-3 pr-4">{i.name}</td>
+            <td class="py-3 pr-4 text-right">{i.quantity}</td>
+            <td class="py-3 text-right whitespace-nowrap">{formatPrice(i.unitPriceCents * i.quantity)}</td>
+          </tr>
+        ))
+      }
+    </tbody>
+    <tfoot class="border-t border-sand">
+      <tr>
+        <th scope="row" colspan="2" class="pt-3 pr-4 text-right font-normal">Subtotal</th>
+        <td class="pt-3 text-right">{formatPrice(order.subtotalCents)}</td>
+      </tr>
+      <tr>
+        <th scope="row" colspan="2" class="pt-1 pr-4 text-right font-normal">Delivery</th>
+        <td class="pt-1 text-right">{order.deliveryCents === 0 ? 'Free' : formatPrice(order.deliveryCents)}</td>
+      </tr>
+      <tr>
+        <th scope="row" colspan="2" class="pt-2 pr-4 text-right">Total</th>
+        <td class="pt-2 text-right font-bold">{formatPrice(order.totalCents)}</td>
+      </tr>
+    </tfoot>
+  </table>
+
+  <div class="grid gap-6 sm:grid-cols-2">
+    <div>
+      <h3 class="font-sans text-base font-bold text-ink">Delivery address</h3>
+      <address class="mt-2 leading-relaxed not-italic">
+        {a.name}<br />
+        {a.line1}<br />
+        {a.line2 && <>{a.line2}<br /></>}
+        {a.postalCode} {a.city}<br />
+        {a.region && <>{a.region}<br /></>}
+        {countryName(a.country)}
+        {a.phone && <span class="mt-1 block">{a.phone}</span>}
+        {showEmail && <span class="mt-1 block break-all">{order.email}</span>}
+      </address>
+    </div>
+    <div>
+      <h3 class="font-sans text-base font-bold text-ink">Payment</h3>
+      <p class="mt-2">{PAYMENT_METHODS[order.paymentMethod].label}</p>
+      <p>{paymentText}</p>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,146 @@
+---
+// Product photos: a swipeable row (scroll snap) with thumbnails below and arrows on top.
+// Without JavaScript the row still swipes and scrolls, and the thumbnails are links to each photo.
+import { Image } from 'astro:assets';
+
+interface Props {
+  name: string;
+  /** Photo URLs in order; the first is the main one. */
+  images: string[];
+}
+const { name, images } = Astro.props;
+const many = images.length > 1;
+const alt = (i: number) => (many ? `${name}, photo ${i + 1} of ${images.length}` : name);
+---
+
+{
+  images.length === 0 ? (
+    <div class="flex aspect-square items-center justify-center rounded-2xl border border-sand bg-white/50 font-serif text-3xl text-sage">
+      {name}
+    </div>
+  ) : (
+    <div data-gallery>
+      <div class="relative">
+        <div
+          class="flex aspect-square snap-x snap-mandatory overflow-x-auto overflow-y-hidden rounded-2xl border border-sand bg-white/50 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          role={many ? 'region' : undefined}
+          aria-label={many ? `Photos of ${name}` : undefined}
+          tabindex={many ? 0 : undefined}
+          data-gallery-track
+        >
+          {images.map((src, i) => (
+            <Image
+              id={many ? `photo-${i + 1}` : undefined}
+              src={src}
+              alt={alt(i)}
+              width={1000}
+              height={1000}
+              widths={[500, 1000, 1500]}
+              sizes="(min-width: 48rem) 45vw, 92vw"
+              loading={i === 0 ? 'eager' : 'lazy'}
+              fetchpriority={i === 0 ? 'high' : undefined}
+              class="size-full shrink-0 snap-center object-cover"
+            />
+          ))}
+        </div>
+        {many && (
+          <>
+            <button type="button" class="gallery-arrow left-3" aria-label="Previous photo" data-gallery-step="-1" hidden>
+              <svg viewBox="0 0 24 24" class="size-5" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </button>
+            <button type="button" class="gallery-arrow right-3" aria-label="Next photo" data-gallery-step="1" hidden>
+              <svg viewBox="0 0 24 24" class="size-5" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </button>
+          </>
+        )}
+      </div>
+
+      {many && (
+        <ul class="mt-4 grid grid-cols-5 gap-3" aria-label="Choose a photo">
+          {images.map((src, i) => (
+            <li>
+              <a
+                href={`#photo-${i + 1}`}
+                class="block aspect-square overflow-hidden rounded-lg border-2 border-transparent opacity-70 transition hover:opacity-100 aria-[current=true]:border-sage-dark aria-[current=true]:opacity-100"
+                aria-label={`Show photo ${i + 1} of ${images.length}`}
+                aria-current={i === 0 ? 'true' : undefined}
+                data-gallery-thumb={i}
+              >
+                <Image src={src} alt="" width={200} height={200} widths={[120, 200]} sizes="120px" loading="lazy" class="size-full object-cover" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+<style>
+  .gallery-arrow {
+    position: absolute;
+    top: 50%;
+    translate: 0 -50%;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 9999px;
+    background: rgb(255 255 255 / 0.9);
+    color: var(--color-ink);
+    box-shadow: 0 1px 4px rgb(0 0 0 / 0.15);
+    transition: background-color 150ms;
+  }
+  .gallery-arrow:hover:not(:disabled) {
+    background: var(--color-sand);
+  }
+  .gallery-arrow:disabled {
+    opacity: 0;
+    pointer-events: none;
+  }
+</style>
+
+<script>
+  for (const gallery of document.querySelectorAll<HTMLElement>('[data-gallery]')) {
+    const track = gallery.querySelector<HTMLElement>('[data-gallery-track]')!;
+    const thumbs = [...gallery.querySelectorAll<HTMLAnchorElement>('[data-gallery-thumb]')];
+    const arrows = [...gallery.querySelectorAll<HTMLButtonElement>('[data-gallery-step]')];
+    if (!thumbs.length) continue;
+    const count = thumbs.length;
+    const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const current = () => Math.round(track.scrollLeft / track.clientWidth);
+    const go = (i: number) =>
+      track.scrollTo({ left: Math.max(0, Math.min(count - 1, i)) * track.clientWidth, behavior: smooth ? 'smooth' : 'auto' });
+    const update = () => {
+      const i = current();
+      thumbs.forEach((t, n) => (n === i ? t.setAttribute('aria-current', 'true') : t.removeAttribute('aria-current')));
+      arrows[0].disabled = i === 0;
+      arrows[1].disabled = i === count - 1;
+    };
+
+    arrows.forEach((a) => {
+      a.hidden = false;
+      a.addEventListener('click', () => go(current() + Number(a.dataset.galleryStep)));
+    });
+    // Thumbnails scroll the row only, instead of jumping the page to the photo.
+    thumbs.forEach((t, i) =>
+      t.addEventListener('click', (e) => {
+        e.preventDefault();
+        go(i);
+      }),
+    );
+    track.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        go(current() + (e.key === 'ArrowLeft' ? -1 : 1));
+      }
+    });
+    let frame = 0;
+    track.addEventListener('scroll', () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(update);
+    });
+    update();
+  }
+</script>

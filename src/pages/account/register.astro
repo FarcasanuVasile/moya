@@ -1,0 +1,120 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import AuthCard from '../../components/AuthCard.astro';
+import BotTrap from '../../components/BotTrap.astro';
+import FormField from '../../components/FormField.astro';
+import FormMessage from '../../components/FormMessage.astro';
+import { LIMITS, MIN_PASSWORD_LENGTH, checkNewPassword, isValidEmail, looksLikeBot, text } from '../../lib/account';
+import { GENERIC_ERROR, authErrorMessage } from '../../lib/server/supabase';
+
+if (await Astro.locals.getUser()) return Astro.redirect('/account');
+
+const values = { name: '', email: '' };
+let errors: { name?: string; email?: string; password?: string; password2?: string } = {};
+let formError = '';
+let emailSentTo = '';
+
+if (Astro.request.method === 'POST') {
+  const fd = await Astro.request.formData();
+  values.name = text(fd.get('name'), LIMITS.name);
+  values.email = text(fd.get('email'), LIMITS.email).toLowerCase();
+  const password = String(fd.get('password') ?? '');
+  const password2 = String(fd.get('password2') ?? '');
+
+  if (looksLikeBot(fd, Date.now())) {
+    // Same answer as a real signup, so bots can't tell they were caught. Nothing is created.
+    emailSentTo = values.email;
+  } else {
+    if (values.name.length < 2) errors.name = 'Please tell us your name.';
+    if (!isValidEmail(values.email)) errors.email = 'This email address doesn’t look right. Please check it.';
+    errors = { ...errors, ...checkNewPassword(password, password2) };
+
+    if (Object.keys(errors).length) {
+      Astro.response.status = 400;
+    } else {
+      try {
+        const { data, error } = await Astro.locals.supabase().auth.signUp({
+          email: values.email,
+          password,
+          options: {
+            data: { full_name: values.name },
+            emailRedirectTo: new URL('/auth/confirm?next=/account', Astro.url).toString(),
+          },
+        });
+        if (error) formError = authErrorMessage(error);
+        // Email confirmation switched off in Supabase: the customer is logged in straight away.
+        else if (data.session) return Astro.redirect('/account', 303);
+        else emailSentTo = values.email;
+      } catch (err) {
+        console.error('[auth] signUp failed', err);
+        formError = GENERIC_ERROR;
+      }
+    }
+  }
+}
+---
+
+<BaseLayout title="Create an account" description="Create a Moya account." noindex>
+  {
+    emailSentTo ? (
+      <AuthCard title="Check your email">
+        <div role="status" class="mt-6 rounded-2xl border border-sand bg-white/50 p-8">
+          <p class="leading-relaxed">
+            We’ve sent a confirmation link to <strong>{emailSentTo}</strong>. Click it to activate your account.
+          </p>
+          <p class="mt-4 text-sm">Can’t find it? Please check your spam folder too.</p>
+        </div>
+      </AuthCard>
+    ) : (
+      <AuthCard title="Create an account">
+        <form method="post" class="mt-8 space-y-6" novalidate>
+          {formError && <FormMessage>{formError}</FormMessage>}
+          {Object.keys(errors).length > 0 && (
+            <p role="alert" class="sr-only">
+              Please correct the highlighted fields.
+            </p>
+          )}
+          <FormField label="Name" name="name" autocomplete="name" required maxlength={LIMITS.name} value={values.name} error={errors.name} />
+          <FormField
+            label="Email"
+            name="email"
+            type="email"
+            autocomplete="email"
+            required
+            maxlength={LIMITS.email}
+            value={values.email}
+            error={errors.email}
+          />
+          <FormField
+            label={`Password (at least ${MIN_PASSWORD_LENGTH} characters)`}
+            name="password"
+            type="password"
+            autocomplete="new-password"
+            required
+            minlength={MIN_PASSWORD_LENGTH}
+            maxlength={LIMITS.password}
+            error={errors.password}
+          />
+          <FormField
+            label="Confirm password"
+            name="password2"
+            type="password"
+            autocomplete="new-password"
+            required
+            error={errors.password2}
+          />
+          <BotTrap />
+          <button type="submit" class="btn w-full">
+            Create account
+          </button>
+        </form>
+        <p class="mt-8 text-center">
+          Already have an account?{' '}
+          <a href="/account/login" class="link">
+            Log in
+          </a>
+        </p>
+      </AuthCard>
+    )
+  }
+</BaseLayout>
