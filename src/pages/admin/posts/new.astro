@@ -1,0 +1,23 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import PostForm from '../../../components/admin/PostForm.astro';
+import { requireAdmin } from '../../../lib/server/admin';
+import { emptyPostValues, handlePostPost } from '../../../lib/server/post-form';
+
+const admin = await requireAdmin(Astro);
+if (admin instanceof Response) return admin;
+
+let state = { values: emptyPostValues(admin), errors: {}, formError: '' };
+if (Astro.request.method === 'POST') {
+  const result = await handlePostPost(Astro);
+  if (result instanceof Response) return result;
+  state = result;
+}
+---
+
+<AdminLayout current="posts" title="New post">
+  <a slot="actions" href="/admin/posts" class="link">← All posts</a>
+  <div class="max-w-2xl">
+    <PostForm {...state} submitLabel="Add post" />
+  </div>
+</AdminLayout>

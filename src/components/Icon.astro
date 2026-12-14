@@ -1,6 +1,6 @@
 ---
 // Line icons used in menus (24×24, drawn with the current text color). Decorative: always aria-hidden.
-export type IconName = 'bag' | 'user' | 'sign-out' | 'box' | 'settings' | 'pin' | 'receipt' | 'mail';
+export type IconName = 'bag' | 'user' | 'sign-out' | 'box' | 'settings' | 'pin' | 'receipt' | 'mail' | 'pen';
 interface Props {
   name: IconName;
   class?: string;
@@ -65,6 +65,14 @@ const { name, class: className = 'size-5 shrink-0' } = Astro.props;
       <>
         <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" />
         <circle cx="12" cy="9.5" r="2.5" />
+      </>
+    )
+  }
+  {
+    name === 'pen' && (
+      <>
+        <path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z" />
+        <path d="M13.5 6.5l4 4" />
       </>
     )
   }

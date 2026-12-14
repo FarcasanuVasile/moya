@@ -44,7 +44,7 @@ src/lib/server/supabase   Supabase client per request, safeNext(), English auth 
 src/lib/account.ts        account form checks (password rules, bot check shared with contact)
 src/lib/addresses.ts      delivery address checks, country names (Intl), display lines
 src/components/BotTrap    honeypot field + timestamp for public forms
-src/pages/                index (placeholder), contact, account/*, auth/confirm, checkout/*, api/stripe-webhook, admin/ (tabs: orders, products, settings), 404
+src/pages/                index (placeholder), contact, account/*, auth/confirm, checkout/*, api/stripe-webhook, admin/ (tabs: orders, messages, products, posts, settings), blog/, 404
 ```
 
 ## Design
@@ -117,6 +117,15 @@ src/pages/                index (placeholder), contact, account/*, auth/confirm,
 - Photos use `<Image>` from `astro:assets` with remote Supabase URLs (allowed in `image.remotePatterns`). On Vercel they're resized by Vercel's image service (`imageService: true`), in dev by sharp.
 - Shop on: product pages have a quantity input and Add to cart (`AddToCart`), or "Out of stock". Cards (`ProductCard`: square photo, name in Playfair, price with the size at the right, then a full-width filled sage-dark "Add to cart" pill, or an "Out of stock" pill) add one per click; the quantity box is only on the product page.
 
+## Blog (`/blog`, admin: `/admin/posts`)
+
+- Table `posts`: title, slug (from the title like products, `-2` when taken; renamed posts keep their old address in `post_old_slugs`, which redirects 301), `intro` (max 300), `body` (max 20000), `author` (text, prefilled with the admin's name), `published_on` (date, prefilled with today, editable), `image_path` + `image_alt` (one optional photo), `is_published` (Status: Published / Draft; drafts give the 404).
+- Photos go to the same `product-images` bucket under `blog/` (same admin-only storage policy); the form shrinks them in the browser. Replacing or removing a photo deletes the old file after saving; deleting a post deletes its photo.
+- Post text: a blank line starts a paragraph, a paragraph starting with `## ` is a subheading (`postBlocks()`), single line breaks are kept.
+- `/blog`: "The MOYA blog" / "Blog", cards newest first (by date): photo, date · author, title (the whole card is the link), intro, "Read more". `/blog/<slug>`: title, "By author · date", photo, the intro as a lead, then the text. Shares the post photo (`type="article"`).
+- Code: `src/lib/posts.ts` (checks, `formatPostDate`, `postBlocks`), `src/lib/server/posts.ts` (queries, `savePost`, `deletePost`), `src/lib/server/post-form.ts`, `src/components/admin/PostForm.astro`.
+- No scheduling: a post with a future date is shown as soon as it's published.
+
 ## Cart (`/cart`)
 
 - Stored in the database (`carts`, `cart_items`), never in the browser. Guests: a random cart id in the httpOnly cookie `moya_cart` (60 days). Logged-in customers: the cart with their `user_id`. Code: `src/lib/server/cart.ts`.
@@ -173,7 +182,7 @@ src/pages/                index (placeholder), contact, account/*, auth/confirm,
 - `/the-team` (menu "The team"): "Meet the team" above the heading "The people behind MOYA", then the members as cards (`TEAM` in the page: name, title, description; initials in a circle until there are photos), then "One team. One vision." on a sage-dark band to close.
 - `/our-brand` (menu "Our brand"; `/about` redirects there): "Meet our brand" above the heading "The story behind MOYA", then "Our mission" (lighter band, mission in large serif) "Our vision" (heading left, text right) "Our values" (four cards with icons, `VALUES` in the page) and "Why the name MOYA?" (the wordmark above a centred text); more sections to come.
 - `/legal-product-safety` (footer "Legal & Product Safety"): eyebrow, heading "Our commitment to responsible products", intro, then the sections in `SECTIONS` in the page (title + paragraphs, divided by sand lines).
-- `/privacy` (footer "Privacy Policy"): written from what the site really does (data stored, cookies `moya_cart` and Supabase `sb-…`, processors Vercel, Supabase, Stripe, Resend, retention). Keep it in step: a new form, cookie, analytics or service means updating the text and `UPDATED`. Missing: the legal entity's name and address.
+- `/privacy` (footer "Privacy Policy"): written from what the site really does (data stored, cookies `moya_cart` and Supabase `sb-…`, processors Vercel, Supabase, Stripe (add Resend once order emails are switched on), retention). Keep it in step: a new form, cookie, analytics or service means updating the text and `UPDATED`. Missing: the legal entity's name and address.
 - `/terms` (footer "Terms & Conditions", also linked under the checkout button): numbered sections in `SECTIONS`, incl. the 14-day right to cancel (sealed-product exception) and the model cancellation form. Keep it in step with checkout (payment methods, 30-minute payment window, Netherlands only) and update `UPDATED`. Missing: the legal entity's name, address, KvK and VAT number.
 - The homepage has an intro ("Wellness starts with a single breath") and a collection section ("Explore our collection.", button "Shop our essential oils", or "Explore…" while the shop is off, the four oils with their one-line descriptions in `OILS` in `src/pages/index.astro`, each linked to the visible product with that name, showing its main photo when it has one) "Our philosophy" (heading left, text right) and "Stay connected" (sage-dark band, Instagram and TikTok buttons); more sections to come. The FAQ and Shipping & Returns pages don't exist yet; their links currently show "page not found".
 - The project isn't a git repository yet.

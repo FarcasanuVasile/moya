@@ -1,0 +1,64 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import FormMessage from '../../../components/FormMessage.astro';
+import { requireAdmin } from '../../../lib/server/admin';
+import { formatPostDate } from '../../../lib/posts';
+import { getAllPosts } from '../../../lib/server/posts';
+import { productImageUrl } from '../../../lib/server/products';
+
+const admin = await requireAdmin(Astro);
+if (admin instanceof Response) return admin;
+
+const posts = await getAllPosts();
+const savedId = Astro.url.searchParams.get('saved');
+const saved = savedId ? posts.find((p) => p.id === savedId) : undefined;
+const deleted = Astro.url.searchParams.has('deleted');
+---
+
+<AdminLayout current="posts" title="Posts">
+  {saved && <div class="mb-8"><FormMessage kind="success">“{saved.title}” has been saved.</FormMessage></div>}
+  {deleted && <div class="mb-8"><FormMessage kind="success">The post has been deleted.</FormMessage></div>}
+
+  <a slot="actions" href="/admin/posts/new" class="btn">Add post</a>
+
+  {
+    posts.length === 0 ? (
+      <p>No posts yet. Write the first one.</p>
+    ) : (
+      <ul class="divide-y divide-sand border-y border-sand">
+        {posts.map((p) => {
+          const img = productImageUrl(p.image_path);
+          return (
+            <li>
+              <a href={`/admin/posts/${p.id}`} class="group flex items-center gap-4 py-4 transition-colors hover:bg-sand/20">
+                {img ? (
+                  <img src={img} alt="" loading="lazy" class="h-16 w-24 shrink-0 rounded-lg border border-sand object-cover" />
+                ) : (
+                  <span class="flex h-16 w-24 shrink-0 items-center justify-center rounded-lg border border-dashed border-ink/65 text-xs">
+                    No photo
+                  </span>
+                )}
+                <span class="min-w-0 flex-1">
+                  <span class="block font-bold text-sage-dark group-hover:underline">{p.title}</span>
+                  <span class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                    <span>{formatPostDate(p.published_on)}</span>
+                    <span>{p.author}</span>
+                    <span
+                      class:list={[
+                        'rounded-full border px-2 text-xs leading-5 font-bold',
+                        p.is_published ? 'border-sage-dark text-sage-dark' : 'border-ink/65 text-ink',
+                      ]}
+                    >
+                      <span class="sr-only">Status: </span>
+                      {p.is_published ? 'Published' : 'Draft'}
+                    </span>
+                  </span>
+                </span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    )
+  }
+</AdminLayout>

@@ -1,0 +1,193 @@
+---
+// Create / edit form for a blog post. The page handles the POST (see handlePostPost).
+import FormField from '../FormField.astro';
+import FormMessage from '../FormMessage.astro';
+import Toggle from '../Toggle.astro';
+import { POST_LIMITS, type PostErrors, type PostFormValues } from '../../lib/posts';
+import { MAX_UPLOAD_BYTES } from '../../lib/products';
+
+interface Props {
+  values: PostFormValues;
+  errors: PostErrors;
+  formError?: string;
+  /** The post's current photo, when editing. */
+  imageUrl?: string | null;
+  submitLabel: string;
+}
+const { values, errors, formError, imageUrl, submitLabel } = Astro.props;
+const hasErrors = Object.keys(errors).length > 0;
+const imageHint = errors.image ? 'field-image-error' : 'image-hint';
+---
+
+<form method="post" enctype="multipart/form-data" class="space-y-6" novalidate data-post-form>
+  {formError && <FormMessage>{formError}</FormMessage>}
+  {
+    hasErrors && (
+      <p role="alert" class="sr-only">
+        Please correct the highlighted fields.
+      </p>
+    )
+  }
+
+  <FormField label="Title" name="title" required maxlength={POST_LIMITS.title} value={values.title} error={errors.title} />
+
+  <div class="grid gap-6 sm:grid-cols-2">
+    <FormField label="Author" name="author" required maxlength={POST_LIMITS.author} value={values.author} error={errors.author} />
+    <FormField label="Date" name="published_on" type="date" required value={values.publishedOn} error={errors.publishedOn} />
+  </div>
+
+  <div>
+    <FormField
+      label="Short intro"
+      name="intro"
+      multiline
+      rows={3}
+      required
+      maxlength={POST_LIMITS.intro}
+      value={values.intro}
+      error={errors.intro}
+      {...(errors.intro ? {} : { 'aria-describedby': 'intro-hint' })}
+    />
+    {!errors.intro && <p id="intro-hint" class="mt-2 text-sm">Shown in the list of posts and at the top of the post. A sentence or two.</p>}
+  </div>
+
+  <div>
+    <FormField
+      label="Post"
+      name="body"
+      multiline
+      rows={16}
+      required
+      maxlength={POST_LIMITS.body}
+      value={values.body}
+      error={errors.body}
+      {...(errors.body ? {} : { 'aria-describedby': 'body-hint' })}
+    />
+    {
+      !errors.body && (
+        <p id="body-hint" class="mt-2 text-sm">
+          A blank line starts a new paragraph. Start a paragraph with “## ” to make it a subheading, e.g. “## How to use it”.
+        </p>
+      )
+    }
+  </div>
+
+  <fieldset>
+    <legend class="font-bold">Photo</legend>
+    {
+      imageUrl && (
+        <div class="mt-3 has-checked:opacity-60">
+          <img src={imageUrl} alt="Current photo" class="aspect-video w-full max-w-sm rounded-lg border border-sand object-cover" />
+          <label class="mt-2 flex items-center gap-2 text-sm">
+            <input type="checkbox" name="remove_image" checked={values.removeImage} class="size-4 accent-sage-dark" />
+            Remove this photo
+          </label>
+        </div>
+      )
+    }
+    <label for="field-image" class="mt-4 block">{imageUrl ? 'Replace with another photo' : 'Choose a photo'}</label>
+    <input
+      id="field-image"
+      name="image"
+      type="file"
+      accept="image/jpeg,image/png,image/webp"
+      aria-invalid={errors.image ? 'true' : undefined}
+      aria-describedby={imageHint}
+      data-max-bytes={MAX_UPLOAD_BYTES}
+      class="mt-2 block w-full text-sm file:mr-4 file:rounded-full file:border-0 file:bg-sage-dark file:px-4 file:py-2 file:font-semibold file:text-white hover:file:bg-sand hover:file:text-ink"
+    />
+    <img alt="New photo" class="mt-3 aspect-video w-full max-w-sm rounded-lg border border-sand object-cover" hidden data-image-preview />
+    <p id="field-image-error" class="mt-2 text-sm text-red-800" role="alert" hidden={!errors.image} data-image-error>
+      {errors.image}
+    </p>
+    <p id="image-hint" class="mt-2 text-sm" hidden={!!errors.image} data-image-hint>
+      JPEG, PNG or WebP. Shown above the post, in the list of posts and when the post is shared. A wide (landscape) photo works best.
+    </p>
+    <div class="mt-4">
+      <FormField
+        label="Photo description (for screen readers)"
+        name="image_alt"
+        maxlength={POST_LIMITS.imageAlt}
+        placeholder="e.g. A bottle of lavender oil on a wooden table"
+        value={values.imageAlt}
+      />
+    </div>
+  </fieldset>
+
+  <Toggle
+    name="is_published"
+    label="Status"
+    srLabel="(shown on the blog)"
+    states={{ on: 'Published', off: 'Draft' }}
+    position="top"
+    checked={values.isPublished}
+  />
+
+  <div class="flex flex-wrap items-center gap-6 pt-2">
+    <button type="submit" class="btn">{submitLabel}</button>
+    <a href="/admin/posts" class="link">Cancel</a>
+  </div>
+</form>
+
+<script>
+  // Shrink the chosen photo to at most 2000 px before upload, so phone photos stay small, and preview it.
+  // Without JavaScript the original file is sent, and the server refuses it if it's too large.
+  const form = document.querySelector<HTMLFormElement>('[data-post-form]');
+  const input = form?.querySelector<HTMLInputElement>('input[name=image]');
+  const preview = form?.querySelector<HTMLImageElement>('[data-image-preview]');
+  const errorEl = form?.querySelector<HTMLElement>('[data-image-error]');
+  const hintEl = form?.querySelector<HTMLElement>('[data-image-hint]');
+  const submit = form?.querySelector<HTMLButtonElement>('button[type=submit]');
+  const MAX_SIDE = 2000;
+
+  const showError = (message: string) => {
+    if (!errorEl || !hintEl || !input) return;
+    errorEl.textContent = message;
+    errorEl.hidden = !message;
+    hintEl.hidden = !!message;
+    input.setAttribute('aria-describedby', message ? 'field-image-error' : 'image-hint');
+    if (message) input.setAttribute('aria-invalid', 'true');
+    else input.removeAttribute('aria-invalid');
+  };
+
+  async function shrink(file: File): Promise<File> {
+    try {
+      const bitmap = await createImageBitmap(file);
+      const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+      if (scale === 1 && file.size < 1.5 * 1024 * 1024) return file;
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(bitmap.width * scale);
+      canvas.height = Math.round(bitmap.height * scale);
+      canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const type = file.type === 'image/png' ? 'image/webp' : 'image/jpeg';
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, 0.85));
+      if (!blob) return file;
+      return new File([blob], file.name.replace(/\.\w+$/, '') + (type === 'image/webp' ? '.webp' : '.jpg'), { type });
+    } catch {
+      return file;
+    }
+  }
+
+  input?.addEventListener('change', async () => {
+    const chosen = input.files?.[0];
+    showError('');
+    if (preview) preview.hidden = true;
+    if (!chosen) return;
+    if (submit) submit.disabled = true;
+    const file = await shrink(chosen);
+    if (submit) submit.disabled = false;
+    if (file.size > Number(input.dataset.maxBytes)) {
+      input.value = '';
+      showError('This photo is too large. Please choose a smaller one.');
+      return;
+    }
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    input.files = dt.files;
+    if (preview) {
+      preview.src = URL.createObjectURL(file);
+      preview.onload = () => URL.revokeObjectURL(preview.src);
+      preview.hidden = false;
+    }
+  });
+</script>

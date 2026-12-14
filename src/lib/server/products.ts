@@ -5,7 +5,7 @@ import { benefitItems, INFO_KEYS, PRODUCT_LIMITS, usageItems, type ProductInfo, 
 import { getPool } from './db';
 
 /** Public Supabase Storage bucket for product photos (see db/schema.sql). Only admins can write to it. */
-const BUCKET = 'product-images';
+export const BUCKET = 'product-images';
 
 export type Product = {
   id: string;

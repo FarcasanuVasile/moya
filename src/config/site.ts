@@ -24,6 +24,7 @@ export const getNavLinks = (shopEnabled: boolean) => [
   { href: '/products', label: shopEnabled ? 'Shop' : 'Products' },
   { href: '/our-brand', label: 'Our brand' },
   { href: '/the-team', label: 'The team' },
+  { href: '/blog', label: 'Blog' },
   { href: '/contact', label: 'Contact' },
 ];
 

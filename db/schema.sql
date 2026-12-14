@@ -257,3 +257,30 @@ alter table orders add constraint orders_payment_method_check check (payment_met
 -- When the order emails went out (null: not yet). Each is sent once per order.
 alter table orders add column if not exists confirmation_sent_at timestamptz;
 alter table orders add column if not exists shop_notified_at timestamptz;
+
+-- Blog posts (Admin → Posts, public at /blog/<slug>). `slug` is made from the title; `image_path` is a file
+-- in the "product-images" bucket under blog/. Drafts (is_published = false) are only seen in the admin.
+create table if not exists posts (
+  id           bigint generated always as identity primary key,
+  slug         text        not null unique check (slug ~ '^[a-z0-9-]{1,100}$'),
+  title        text        not null check (char_length(title) between 1 and 120),
+  intro        text        not null check (char_length(intro) between 1 and 300),
+  body         text        not null check (char_length(body) between 1 and 20000),
+  author       text        not null check (char_length(author) between 1 and 80),
+  published_on date        not null default current_date,
+  image_path   text,
+  image_alt    text        not null default '' check (char_length(image_alt) <= 200),
+  is_published boolean     not null default false,
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+create index if not exists posts_published on posts (published_on desc, id desc) where is_published;
+alter table posts enable row level security;
+
+-- Old addresses of renamed posts: /blog/<old> redirects to the current one.
+create table if not exists post_old_slugs (
+  slug       text        primary key,
+  post_id    bigint      not null references posts (id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+alter table post_old_slugs enable row level security;

@@ -1,0 +1,55 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import PostForm from '../../../components/admin/PostForm.astro';
+import { requireAdmin } from '../../../lib/server/admin';
+import { handlePostPost, postToValues } from '../../../lib/server/post-form';
+import { deletePost, getPost } from '../../../lib/server/posts';
+import { productImageUrl } from '../../../lib/server/products';
+
+const admin = await requireAdmin(Astro);
+if (admin instanceof Response) return admin;
+
+const id = Astro.params.id!;
+const post = await getPost(id);
+if (!post) return Astro.rewrite('/404');
+
+let state = { values: postToValues(post), errors: {}, formError: '' };
+if (Astro.request.method === 'POST') {
+  if (Astro.url.searchParams.get('action') === 'delete') {
+    await deletePost(Astro.locals.supabase(), id);
+    return Astro.redirect('/admin/posts?deleted=1', 303);
+  }
+  const result = await handlePostPost(Astro, id);
+  if (result instanceof Response) return result;
+  state = result;
+}
+---
+
+<AdminLayout current="posts" title={post.title} heading={`Edit “${post.title}”`}>
+  <div slot="actions" class="flex flex-wrap items-center gap-x-6 gap-y-2">
+    {post.is_published && <a href={`/blog/${post.slug}`} class="link">View on the blog</a>}
+    <a href="/admin/posts" class="link">← All posts</a>
+  </div>
+  <div class="max-w-2xl">
+    <PostForm {...state} imageUrl={productImageUrl(post.image_path)} submitLabel="Save changes" />
+
+    <form method="post" action={`/admin/posts/${id}?action=delete`} class="mt-16 border-t border-sand pt-8" data-confirm-delete>
+      <h3 class="text-xl">Delete this post</h3>
+      <p class="mt-2 leading-relaxed">
+        This removes it and its photo for good. To take it off the blog for a while, set its status to Draft instead.
+      </p>
+      <button
+        type="submit"
+        class="mt-4 rounded-full border-2 border-red-800 px-6 py-2.5 font-semibold text-red-800 transition-colors hover:bg-red-800 hover:text-white"
+      >
+        Delete post
+      </button>
+    </form>
+  </div>
+</AdminLayout>
+
+<script>
+  document.querySelector('[data-confirm-delete]')?.addEventListener('submit', (e) => {
+    if (!confirm('Delete this post for good?')) e.preventDefault();
+  });
+</script>

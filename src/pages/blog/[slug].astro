@@ -1,0 +1,65 @@
+---
+import { Image } from 'astro:assets';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { formatPostDate, postBlocks } from '../../lib/posts';
+import { getPublishedPost, getRenamedPostSlug } from '../../lib/server/posts';
+import { productImageUrl } from '../../lib/server/products';
+
+const post = await getPublishedPost(Astro.params.slug ?? '');
+if (!post) {
+  // A renamed post: its old address leads to the new one.
+  const renamed = await getRenamedPostSlug(Astro.params.slug ?? '');
+  if (renamed) return Astro.redirect(`/blog/${renamed}${Astro.url.search}`, 301);
+  return Astro.rewrite('/404');
+}
+
+const img = productImageUrl(post.image_path);
+const alt = post.image_alt || post.title;
+---
+
+<BaseLayout title={post.title} description={post.intro.slice(0, 160)} image={img ?? undefined} imageAlt={img ? alt : undefined} type="article">
+  <article class="mx-auto max-w-3xl px-4 py-12 sm:px-6 md:py-20" aria-labelledby="post-heading">
+    <p><a href="/blog" class="link">← All posts</a></p>
+
+    <h1 id="post-heading" class="mt-10 text-4xl leading-tight text-balance sm:text-5xl">{post.title}</h1>
+    <p class="mt-5">
+      By <strong>{post.author}</strong>
+      <span aria-hidden="true"> · </span>
+      <time datetime={post.published_on}>{formatPostDate(post.published_on)}</time>
+    </p>
+
+    {
+      img && (
+        <div class="mt-10 aspect-[3/2] overflow-hidden rounded-2xl border border-sand bg-white/50">
+          <Image
+            src={img}
+            alt={post.image_alt}
+            width={1200}
+            height={800}
+            widths={[600, 900, 1200, 1600]}
+            sizes="(min-width: 48rem) 720px, 92vw"
+            loading="eager"
+            fetchpriority="high"
+            class="size-full object-cover"
+          />
+        </div>
+      )
+    }
+
+    <p class="mt-10 font-serif text-xl leading-relaxed text-sage-dark italic md:text-2xl">{post.intro}</p>
+    <hr class="my-10 w-16 border-sand" />
+    <div class="space-y-5 text-lg leading-relaxed">
+      {
+        postBlocks(post.body).map((b) =>
+          b.kind === 'heading' ? (
+            <h2 class="!mt-12 text-2xl md:text-3xl">{b.text}</h2>
+          ) : (
+            <p class="whitespace-pre-line">{b.text}</p>
+          ),
+        )
+      }
+    </div>
+
+    <p class="mt-16 border-t border-sand pt-8"><a href="/blog" class="link">← All posts</a></p>
+  </article>
+</BaseLayout>
