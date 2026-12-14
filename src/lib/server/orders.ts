@@ -42,7 +42,13 @@ export async function placeOrder(input: {
   if (isOnlinePayment(method)) await releaseOpenPayments(userId);
 
   const client = await getPool().connect();
-  let order: { id: number; lines: { name: string; priceCents: number; quantity: number }[]; deliveryCents: number };
+  let order: {
+    id: number;
+    cartId: string;
+    productIds: string[];
+    lines: { name: string; priceCents: number; quantity: number }[];
+    deliveryCents: number;
+  };
   try {
     await client.query('begin');
 
@@ -135,6 +141,8 @@ export async function placeOrder(input: {
     await client.query('commit');
     order = {
       id: orderId,
+      cartId: lines[0].cart_id,
+      productIds: lines.map((l) => l.product_id),
       lines: lines.map((l) => ({ name: l.name, priceCents: l.price_cents, quantity: l.quantity })),
       deliveryCents: delivery,
     };
@@ -175,6 +183,12 @@ export async function placeOrder(input: {
     );
     await getPool().query('update orders set stripe_session_id = $2, updated_at = now() where id = $1', [order.id, session.id]);
     if (!session.url) throw new Error('Stripe returned no checkout URL');
+    // The order is made: its products leave the cart now, whether or not the payment then succeeds. (If Stripe
+    // failed above, the order is cancelled instead and the cart stays as it was.)
+    await getPool().query('delete from cart_items where cart_id = $1 and product_id = any($2::bigint[])', [
+      order.cartId,
+      order.productIds,
+    ]);
     return { ok: true, redirect: session.url, orderId: order.id };
   } catch (err) {
     console.error('[orders] Stripe checkout failed for order', order.id, err);
@@ -255,23 +269,19 @@ export async function markSessionPaid(sessionId: string) {
   const client = await getPool().connect();
   try {
     await client.query('begin');
-    const { rows } = await client.query<{ id: string; user_id: string | null; status: OrderStatus }>(
+    const { rows } = await client.query<{ id: string; status: OrderStatus }>(
       `update orders set payment_status = 'paid', paid_at = now(), updated_at = now(),
          status = case when status = 'awaiting_payment' then 'processing' else status end
        where stripe_session_id = $1 and payment_status = 'unpaid'
-       returning id, user_id, status`,
+       returning id, status`,
       [sessionId],
     );
     const order = rows[0];
+    // The cart was already emptied when the order was made, so it isn't touched here (anything in it now was
+    // added since).
     if (order?.status === 'cancelled') {
       // Shouldn't happen (a cancelled order's payment page is closed first), but money arrived: flag it.
       console.error(`[orders] order ${order.id} was paid after being cancelled: refund it in Stripe or restore it.`);
-    } else if (order?.user_id) {
-      await client.query(
-        `delete from cart_items where cart_id = (select id from carts where user_id = $1)
-           and product_id in (select product_id from order_items where order_id = $2 and product_id is not null)`,
-        [order.user_id, order.id],
-      );
     }
     await client.query('commit');
     return order ? Number(order.id) : null;

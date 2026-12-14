@@ -1,5 +1,5 @@
-// Stripe's "back" link from the payment page: close that payment, cancel the waiting order (its stock comes
-// back) and return to checkout. The cart was never emptied, so nothing else changes.
+// Stripe's "back" link from the payment page: close that payment and cancel the waiting order (its stock comes
+// back). Its products already left the cart when the order was made, so this goes to the (now emptier) cart.
 import type { APIRoute } from 'astro';
 import { closePayment, getOpenPayment } from '../../lib/server/orders';
 
@@ -12,5 +12,5 @@ export const GET: APIRoute = async ({ locals, url, redirect }) => {
   } catch (err) {
     console.error('[checkout] cancelling the payment failed', err);
   }
-  return redirect('/checkout?error=cancelled', 303);
+  return redirect('/cart?notice=payment-cancelled', 303);
 };

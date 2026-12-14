@@ -86,7 +86,7 @@ const skipped = cart.lines.length - lines.length;
 const deliveryCents = deliveryFor(cart.subtotalCents, settings);
 const totalCents = cart.subtotalCents + deliveryCents;
 
-const ERRORS: Record<PlaceOrderError | 'method' | 'server' | 'cancelled', string> = {
+const ERRORS: Record<PlaceOrderError | 'method' | 'server', string> = {
   empty: 'Your cart is empty.',
   changed: 'Your cart changed since you opened this page (a price or what’s in stock). Please check the total below and place your order again.',
   address: 'Please choose a delivery address.',
@@ -95,7 +95,6 @@ const ERRORS: Record<PlaceOrderError | 'method' | 'server' | 'cancelled', string
   'method-off': 'That way of paying isn’t available at the moment. Please choose another one.',
   'payment-error': 'We couldn’t start the payment, and nothing was charged. Please try again.',
   server: 'Sorry, something went wrong and your order wasn’t placed. Please try again.',
-  cancelled: 'The payment was cancelled and nothing was charged. Your cart is just as you left it.',
 };
 const errorKey = params.get('error') as keyof typeof ERRORS | null;
 const error = errorKey && ERRORS[errorKey];
