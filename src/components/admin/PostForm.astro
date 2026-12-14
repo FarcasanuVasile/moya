@@ -1,5 +1,6 @@
 ---
 // Create / edit form for a blog post. The page handles the POST (see handlePostPost).
+import Avatar from '../Avatar.astro';
 import FormField from '../FormField.astro';
 import FormMessage from '../FormMessage.astro';
 import Toggle from '../Toggle.astro';
@@ -12,9 +13,11 @@ interface Props {
   formError?: string;
   /** The post's current photo, when editing. */
   imageUrl?: string | null;
+  /** Who is shown as the author, with a line of text about it (and the date, when editing). */
+  author: { name: string; avatarUrl: string | null; text: string };
   submitLabel: string;
 }
-const { values, errors, formError, imageUrl, submitLabel } = Astro.props;
+const { values, errors, formError, imageUrl, author, submitLabel } = Astro.props;
 const hasErrors = Object.keys(errors).length > 0;
 const imageHint = errors.image ? 'field-image-error' : 'image-hint';
 ---
@@ -31,10 +34,10 @@ const imageHint = errors.image ? 'field-image-error' : 'image-hint';
 
   <FormField label="Title" name="title" required maxlength={POST_LIMITS.title} value={values.title} error={errors.title} />
 
-  <div class="grid gap-6 sm:grid-cols-2">
-    <FormField label="Author" name="author" required maxlength={POST_LIMITS.author} value={values.author} error={errors.author} />
-    <FormField label="Date" name="published_on" type="date" required value={values.publishedOn} error={errors.publishedOn} />
-  </div>
+  <p class="flex items-center gap-3 text-sm">
+    <Avatar name={author.name} url={author.avatarUrl} class="size-10 text-sm" />
+    <span>{author.text}</span>
+  </p>
 
   <div>
     <FormField

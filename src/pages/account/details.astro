@@ -1,13 +1,38 @@
 ---
 import AccountLayout from '../../layouts/AccountLayout.astro';
+import Avatar from '../../components/Avatar.astro';
 import FormMessage from '../../components/FormMessage.astro';
 import { displayName } from '../../lib/account';
+import { avatarUrl, checkAvatar, getAvatarPath, MAX_AVATAR_BYTES, setAvatar } from '../../lib/server/profiles';
 
 const user = await Astro.locals.getUser();
 if (!user) return Astro.redirect('/account/login?next=/account/details');
 
+// Profile photo: upload or remove (this page handles its own POST).
+let photoError = '';
+if (Astro.request.method === 'POST') {
+  const fd = await Astro.request.formData();
+  if (fd.get('intent') === 'remove-photo') {
+    if (await setAvatar(Astro.locals.supabase(), user.id, null)) return Astro.redirect('/account/details?photo=removed', 303);
+    photoError = 'The photo couldn’t be removed. Please try again.';
+  } else {
+    const file = fd.get('photo');
+    photoError = checkAvatar(file) ?? '';
+    if (!photoError) {
+      if (await setAvatar(Astro.locals.supabase(), user.id, file as File)) return Astro.redirect('/account/details?photo=saved', 303);
+      photoError = 'The photo couldn’t be uploaded. Please try again.';
+    }
+  }
+  Astro.response.status = 400;
+}
+
 const name = displayName(user);
+const photo = avatarUrl(await getAvatarPath(user.id).catch(() => null));
 const passwordChanged = Astro.url.searchParams.has('password');
+const photoNotice = { saved: 'Your photo has been saved.', removed: 'Your photo has been removed.' }[
+  Astro.url.searchParams.get('photo') ?? ''
+];
+const photoHint = photoError ? 'field-photo-error' : 'photo-hint';
 ---
 
 <AccountLayout user={user} current="details" title="Your account">
@@ -15,9 +40,9 @@ const passwordChanged = Astro.url.searchParams.has('password');
   <div class="rounded-2xl border border-sand bg-white/50 p-8">
     <h2 class="text-2xl">Account</h2>
     {
-      passwordChanged && (
+      (passwordChanged || photoNotice) && (
         <div class="mt-4">
-          <FormMessage kind="success">Your password has been changed.</FormMessage>
+          <FormMessage kind="success">{photoNotice ?? 'Your password has been changed.'}</FormMessage>
         </div>
       )
     }
@@ -28,6 +53,105 @@ const passwordChanged = Astro.url.searchParams.has('password');
       <dd class="break-all">{user.email}</dd>
       <dt class="font-bold">Password</dt>
       <dd><a href="/account/new-password" class="link">Change password</a></dd>
+      <dt class="font-bold">Photo</dt>
+      <dd>
+        <div class="flex flex-wrap items-center gap-5">
+          <Avatar name={name || user.email || ''} url={photo} class="size-20 text-2xl" />
+          {
+            photo && (
+              <form method="post">
+                <button type="submit" name="intent" value="remove-photo" class="text-sm font-bold text-red-800 underline underline-offset-4">
+                  Remove photo
+                </button>
+              </form>
+            )
+          }
+        </div>
+        <form method="post" enctype="multipart/form-data" class="mt-4" novalidate data-photo-form>
+          <label for="field-photo" class="block text-sm font-bold">{photo ? 'Choose a new photo' : 'Add a photo'}</label>
+          <div class="mt-2 flex flex-wrap items-center gap-4">
+            <input
+              id="field-photo"
+              name="photo"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              required
+              aria-invalid={photoError ? 'true' : undefined}
+              aria-describedby={photoHint}
+              data-max-bytes={MAX_AVATAR_BYTES}
+              class="block min-w-0 text-sm file:mr-4 file:rounded-full file:border-0 file:bg-sage-dark file:px-4 file:py-2 file:font-semibold file:text-white hover:file:bg-sand hover:file:text-ink"
+            />
+            <button type="submit" class="btn">Upload</button>
+          </div>
+          <p id="field-photo-error" class="mt-2 text-sm text-red-800" role="alert" hidden={!photoError} data-photo-error>{photoError}</p>
+          <p id="photo-hint" class="mt-2 text-sm" hidden={!!photoError} data-photo-hint>
+            JPEG, PNG or WebP. It’s shown in a circle, so a square photo of your face works best.
+          </p>
+        </form>
+      </dd>
     </dl>
   </div>
 </AccountLayout>
+
+<script>
+  // Crop the chosen photo to a centred square of at most 512 px before upload, so phone photos stay small.
+  // Without JavaScript the original file is sent, and the server refuses it if it's over 2 MB.
+  const form = document.querySelector<HTMLFormElement>('[data-photo-form]');
+  const input = form?.querySelector<HTMLInputElement>('input[name=photo]');
+  const errorEl = form?.querySelector<HTMLElement>('[data-photo-error]');
+  const hintEl = form?.querySelector<HTMLElement>('[data-photo-hint]');
+  const submit = form?.querySelector<HTMLButtonElement>('button[type=submit]');
+  const SIDE = 512;
+
+  const showError = (message: string) => {
+    if (!errorEl || !hintEl || !input) return;
+    errorEl.textContent = message;
+    errorEl.hidden = !message;
+    hintEl.hidden = !!message;
+    input.setAttribute('aria-describedby', message ? 'field-photo-error' : 'photo-hint');
+    if (message) input.setAttribute('aria-invalid', 'true');
+    else input.removeAttribute('aria-invalid');
+  };
+
+  async function square(file: File): Promise<File> {
+    try {
+      const bitmap = await createImageBitmap(file);
+      const crop = Math.min(bitmap.width, bitmap.height);
+      const side = Math.min(SIDE, crop);
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = side;
+      canvas
+        .getContext('2d')!
+        .drawImage(bitmap, (bitmap.width - crop) / 2, (bitmap.height - crop) / 2, crop, crop, 0, 0, side, side);
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+      return blob ? new File([blob], 'photo.jpg', { type: 'image/jpeg' }) : file;
+    } catch {
+      return file;
+    }
+  }
+
+  input?.addEventListener('change', async () => {
+    const chosen = input.files?.[0];
+    showError('');
+    if (!chosen) return;
+    if (submit) submit.disabled = true;
+    const file = await square(chosen);
+    if (submit) submit.disabled = false;
+    if (file.size > Number(input.dataset.maxBytes)) {
+      input.value = '';
+      showError('This photo is too large. Please choose a smaller one.');
+      return;
+    }
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    input.files = dt.files;
+  });
+
+  form?.addEventListener('submit', (e) => {
+    if (!input?.files?.length) {
+      e.preventDefault();
+      showError('Please choose a photo.');
+      input?.focus();
+    }
+  });
+</script>

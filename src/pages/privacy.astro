@@ -20,7 +20,7 @@ const SECTIONS: Section[] = [
       },
       {
         label: 'Your account',
-        text: 'Your name, email address and password (stored only in encrypted, hashed form: nobody can read it, not even us). Legal basis: the agreement with you when you create an account.',
+        text: 'Your name, email address and password (stored only in encrypted, hashed form: nobody can read it, not even us). Legal basis: the agreement with you when you create an account. If you add a profile photo, we store it too; it is only shown publicly if you write posts for our blog. Legal basis: your consent, which you can withdraw by removing the photo.',
       },
       {
         label: 'Delivery addresses',
@@ -66,7 +66,7 @@ const SECTIONS: Section[] = [
     ],
     items: [
       { label: 'Vercel', text: 'hosts the website. Like every web server, it briefly logs technical data such as IP addresses.' },
-      { label: 'Supabase', text: 'stores our database (accounts, addresses, orders, messages) and product photos.' },
+      { label: 'Supabase', text: 'stores our database (accounts, addresses, orders, messages), product photos and profile photos.' },
       { label: 'Stripe', text: 'processes online payments.' },
     ],
     after: [
@@ -79,7 +79,7 @@ const SECTIONS: Section[] = [
     title: 'How long we keep it',
     items: [
       { label: 'Contact messages', text: 'as long as needed to answer and follow up on your question, after which we delete them.' },
-      { label: 'Account and saved addresses', text: 'until you delete them or ask us to delete your account.' },
+      { label: 'Account, profile photo and saved addresses', text: 'until you delete them or ask us to delete your account.' },
       {
         label: 'Orders',
         text: '7 years, because Dutch tax law requires businesses to keep their records for that long. This also applies after your account is deleted.',

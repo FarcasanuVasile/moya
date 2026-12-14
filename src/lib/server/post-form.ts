@@ -1,16 +1,14 @@
 import type { AstroGlobal } from 'astro';
-import { checkPostForm, today, type PostErrors, type PostFormValues } from '../posts';
+import type { User } from '@supabase/supabase-js';
+import { checkPostForm, type PostErrors, type PostFormValues } from '../posts';
 import { IMAGE_TYPES, MAX_IMAGE_BYTES } from '../products';
 import { displayName } from '../account';
 import { savePost, type Post } from './posts';
 
-/** A new post: today's date, and the admin's own name as the author. */
-export const emptyPostValues = (user: Parameters<typeof displayName>[0]): PostFormValues => ({
+export const emptyPostValues = (): PostFormValues => ({
   title: '',
   intro: '',
   body: '',
-  author: displayName(user),
-  publishedOn: today(),
   imageAlt: '',
   isPublished: false,
   removeImage: false,
@@ -20,19 +18,21 @@ export const postToValues = (p: Post): PostFormValues => ({
   title: p.title,
   intro: p.intro,
   body: p.body,
-  author: p.author,
-  publishedOn: p.published_on,
   imageAlt: p.image_alt,
   isPublished: p.is_published,
   removeImage: false,
 });
 
+/** The name shown as a post's author: the admin's account name. */
+export const authorName = (user: User) => displayName(user) || 'MOYA';
+
 /**
- * Handles a POST of the post form (new post when `id` is missing).
+ * Handles a POST of the post form (new post when `id` is missing; `user` becomes its author).
  * Returns the redirect to send on success, or what the form should show again.
  */
 export async function handlePostPost(
   Astro: AstroGlobal,
+  user: User,
   id?: string,
 ): Promise<Response | { values: PostFormValues; errors: PostErrors; formError: string }> {
   const fd = await Astro.request.formData();
@@ -45,7 +45,12 @@ export async function handlePostPost(
   let formError = '';
   if (!Object.keys(errors).length) {
     try {
-      const result = await savePost(Astro.locals.supabase(), input, { id, image, removeImage: values.removeImage });
+      const result = await savePost(Astro.locals.supabase(), input, {
+        id,
+        author: id ? undefined : { id: user.id, name: authorName(user) },
+        image,
+        removeImage: values.removeImage,
+      });
       if (result.ok) return Astro.redirect(`/admin/posts?saved=${result.id}`, 303);
       formError = 'The photo couldn’t be uploaded. Please try again, or save without it.';
     } catch (err) {

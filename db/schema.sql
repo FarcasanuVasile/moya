@@ -284,3 +284,48 @@ create table if not exists post_old_slugs (
   created_at timestamptz not null default now()
 );
 alter table post_old_slugs enable row level security;
+
+-- Profile photos (Account → Account). One row per user who added one; `avatar_path` is the file in the public
+-- "avatars" bucket, under a folder named after the user's id.
+create table if not exists profiles (
+  user_id     uuid        primary key,
+  avatar_path text,
+  updated_at  timestamptz not null default now()
+);
+alter table profiles enable row level security;
+
+-- Blog posts are written by the admin who creates them: `author_id` links to that user (for the name and
+-- profile photo); `author` keeps the name as it was, in case the account is deleted.
+alter table posts add column if not exists author_id uuid;
+
+do $$
+begin
+  if to_regclass('auth.users') is null then
+    return;
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'profiles_user_fkey') then
+    alter table profiles add constraint profiles_user_fkey foreign key (user_id) references auth.users (id) on delete cascade;
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'posts_author_fkey') then
+    alter table posts add constraint posts_author_fkey foreign key (author_id) references auth.users (id) on delete set null;
+  end if;
+end
+$$;
+
+-- The "avatars" bucket: public to view; a logged-in user can only write inside their own folder (<user id>/…).
+-- The site uploads with the user's own login, so no secret key is needed. Max 2 MB.
+do $$
+begin
+  if to_regclass('storage.objects') is null then
+    return;
+  end if;
+  insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+  values ('avatars', 'avatars', true, 2097152, array['image/jpeg', 'image/png', 'image/webp'])
+  on conflict (id) do nothing;
+
+  drop policy if exists "avatars: own folder" on storage.objects;
+  create policy "avatars: own folder" on storage.objects for all to authenticated
+    using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text)
+    with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+end
+$$;

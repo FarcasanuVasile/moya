@@ -10,8 +10,11 @@ export type Post = {
   title: string;
   intro: string;
   body: string;
+  /** The author's current name (from their account), or the name saved with the post. */
   author: string;
-  /** YYYY-MM-DD */
+  /** The author's profile photo (path in the "avatars" bucket), or null. */
+  author_avatar: string | null;
+  /** The day the post was created (YYYY-MM-DD). */
   published_on: string;
   image_path: string | null;
   image_alt: string;
@@ -19,21 +22,24 @@ export type Post = {
 };
 
 // The date as text: pg would turn a date column into a JavaScript Date at local midnight.
-const COLUMNS = `id::text, slug, title, intro, body, author, to_char(published_on, 'YYYY-MM-DD') as published_on,
-  image_path, image_alt, is_published`;
-const ORDER = 'order by published_on desc, id desc';
+// The author's name and photo come from their account, so a changed name or photo shows on every post.
+const COLUMNS = `p.id::text, p.slug, p.title, p.intro, p.body,
+  coalesce(nullif(u.raw_user_meta_data->>'full_name', ''), p.author) as author, pr.avatar_path as author_avatar,
+  to_char(p.published_on, 'YYYY-MM-DD') as published_on, p.image_path, p.image_alt, p.is_published`;
+const FROM = `posts p left join auth.users u on u.id = p.author_id left join profiles pr on pr.user_id = p.author_id`;
+const ORDER = 'order by p.published_on desc, p.id desc';
 const SLUG = /^[a-z0-9-]{1,100}$/;
 
 /** Published posts, newest first (the blog page). */
 export async function getPublishedPosts() {
-  const { rows } = await getPool().query<Post>(`select ${COLUMNS} from posts where is_published ${ORDER}`);
+  const { rows } = await getPool().query<Post>(`select ${COLUMNS} from ${FROM} where p.is_published ${ORDER}`);
   return rows;
 }
 
 /** A published post by its address, or null. */
 export async function getPublishedPost(slug: string) {
   if (!SLUG.test(slug)) return null;
-  const { rows } = await getPool().query<Post>(`select ${COLUMNS} from posts where slug = $1 and is_published`, [slug]);
+  const { rows } = await getPool().query<Post>(`select ${COLUMNS} from ${FROM} where p.slug = $1 and p.is_published`, [slug]);
   return rows[0] ?? null;
 }
 
@@ -49,13 +55,13 @@ export async function getRenamedPostSlug(oldSlug: string) {
 
 /** Every post, drafts included (admin list). */
 export async function getAllPosts() {
-  const { rows } = await getPool().query<Post>(`select ${COLUMNS} from posts ${ORDER}`);
+  const { rows } = await getPool().query<Post>(`select ${COLUMNS} from ${FROM} ${ORDER}`);
   return rows;
 }
 
 export async function getPost(id: string) {
   if (!/^\d+$/.test(id)) return null;
-  const { rows } = await getPool().query<Post>(`select ${COLUMNS} from posts where id = $1`, [id]);
+  const { rows } = await getPool().query<Post>(`select ${COLUMNS} from ${FROM} where p.id = $1`, [id]);
   return rows[0] ?? null;
 }
 
@@ -80,13 +86,14 @@ const removeFile = async (supabase: SupabaseClient, path: string | null) => {
 export type SavePostResult = { ok: true; id: string } | { ok: false; error: 'image-upload' };
 
 /**
- * Creates (no `id`) or updates a post. A new photo is uploaded first and replaces the old one, which is
+ * Creates (no `id`, with `author`: the admin writing it) or updates a post. The author and date are set when
+ * the post is created and never change. A new photo is uploaded first and replaces the old one, which is
  * deleted from storage after the row is saved. `supabase` must be the admin's own client.
  */
 export async function savePost(
   supabase: SupabaseClient,
   input: PostInput,
-  { id, image, removeImage = false }: { id?: string; image?: File; removeImage?: boolean },
+  { id, author, image, removeImage = false }: { id?: string; author?: { id: string; name: string }; image?: File; removeImage?: boolean },
 ): Promise<SavePostResult> {
   let newPath: string | null = null;
   if (image) {
@@ -109,7 +116,7 @@ export async function savePost(
     try {
       await client.query('begin');
       const slug = await freeSlug(client, input.slug, id);
-      const values = [slug, input.title, input.intro, input.body, input.author, input.publishedOn, input.imageAlt, input.isPublished];
+      const values = [slug, input.title, input.intro, input.body, input.imageAlt, input.isPublished];
       let savedId: string;
       let oldImage: string | null = null;
       if (id) {
@@ -121,9 +128,9 @@ export async function savePost(
         // Keep the current photo unless it's replaced or removed.
         const imagePath = newPath ?? (removeImage ? null : old[0].image_path);
         await client.query(
-          `update posts set slug = $1, title = $2, intro = $3, body = $4, author = $5, published_on = $6,
-                  image_alt = $7, is_published = $8, image_path = $9, updated_at = now()
-            where id = $10`,
+          `update posts set slug = $1, title = $2, intro = $3, body = $4, image_alt = $5, is_published = $6,
+                  image_path = $7, updated_at = now()
+            where id = $8`,
           [...values, imagePath, id],
         );
         savedId = id;
@@ -137,10 +144,12 @@ export async function savePost(
           );
         }
       } else {
+        if (!author) throw new Error('a new post needs its author');
+        // Dated today in the shop's time zone.
         const { rows } = await client.query<{ id: string }>(
-          `insert into posts (slug, title, intro, body, author, published_on, image_alt, is_published, image_path)
-           values ($1, $2, $3, $4, $5, $6, $7, $8, $9) returning id::text`,
-          [...values, newPath],
+          `insert into posts (slug, title, intro, body, image_alt, is_published, image_path, author_id, author, published_on)
+           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, (now() at time zone 'Europe/Amsterdam')::date) returning id::text`,
+          [...values, newPath, author.id, author.name.slice(0, POST_LIMITS.author)],
         );
         savedId = rows[0].id;
       }

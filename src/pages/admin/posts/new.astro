@@ -2,22 +2,29 @@
 import AdminLayout from '../../../layouts/AdminLayout.astro';
 import PostForm from '../../../components/admin/PostForm.astro';
 import { requireAdmin } from '../../../lib/server/admin';
-import { emptyPostValues, handlePostPost } from '../../../lib/server/post-form';
+import { authorName, emptyPostValues, handlePostPost } from '../../../lib/server/post-form';
+import { avatarUrl, getAvatarPath } from '../../../lib/server/profiles';
 
 const admin = await requireAdmin(Astro);
 if (admin instanceof Response) return admin;
 
-let state = { values: emptyPostValues(admin), errors: {}, formError: '' };
+let state = { values: emptyPostValues(), errors: {}, formError: '' };
 if (Astro.request.method === 'POST') {
-  const result = await handlePostPost(Astro);
+  const result = await handlePostPost(Astro, admin);
   if (result instanceof Response) return result;
   state = result;
 }
+const name = authorName(admin);
+const author = {
+  name,
+  avatarUrl: avatarUrl(await getAvatarPath(admin.id).catch(() => null)),
+  text: `By ${name}. The post is dated the day you add it.`,
+};
 ---
 
 <AdminLayout current="posts" title="New post">
   <a slot="actions" href="/admin/posts" class="link">← All posts</a>
   <div class="max-w-2xl">
-    <PostForm {...state} submitLabel="Add post" />
+    <PostForm {...state} author={author} submitLabel="Add post" />
   </div>
 </AdminLayout>

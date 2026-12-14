@@ -5,6 +5,8 @@ import { requireAdmin } from '../../../lib/server/admin';
 import { handlePostPost, postToValues } from '../../../lib/server/post-form';
 import { deletePost, getPost } from '../../../lib/server/posts';
 import { productImageUrl } from '../../../lib/server/products';
+import { avatarUrl } from '../../../lib/server/profiles';
+import { formatPostDate } from '../../../lib/posts';
 
 const admin = await requireAdmin(Astro);
 if (admin instanceof Response) return admin;
@@ -19,10 +21,11 @@ if (Astro.request.method === 'POST') {
     await deletePost(Astro.locals.supabase(), id);
     return Astro.redirect('/admin/posts?deleted=1', 303);
   }
-  const result = await handlePostPost(Astro, id);
+  const result = await handlePostPost(Astro, admin, id);
   if (result instanceof Response) return result;
   state = result;
 }
+const author = { name: post.author, avatarUrl: avatarUrl(post.author_avatar), text: `By ${post.author} · ${formatPostDate(post.published_on)}` };
 ---
 
 <AdminLayout current="posts" title={post.title} heading={`Edit “${post.title}”`}>
@@ -31,7 +34,7 @@ if (Astro.request.method === 'POST') {
     <a href="/admin/posts" class="link">← All posts</a>
   </div>
   <div class="max-w-2xl">
-    <PostForm {...state} imageUrl={productImageUrl(post.image_path)} submitLabel="Save changes" />
+    <PostForm {...state} author={author} imageUrl={productImageUrl(post.image_path)} submitLabel="Save changes" />
 
     <form method="post" action={`/admin/posts/${id}?action=delete`} class="mt-16 border-t border-sand pt-8" data-confirm-delete>
       <h3 class="text-xl">Delete this post</h3>

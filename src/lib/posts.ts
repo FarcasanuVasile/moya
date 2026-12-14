@@ -7,25 +7,17 @@ export type PostFormValues = {
   title: string;
   intro: string;
   body: string;
-  author: string;
-  /** YYYY-MM-DD */
-  publishedOn: string;
   imageAlt: string;
   isPublished: boolean;
   removeImage: boolean;
 };
 export type PostInput = Omit<PostFormValues, 'removeImage'> & { slug: string };
-export type PostErrors = Partial<Record<'title' | 'intro' | 'body' | 'author' | 'publishedOn' | 'image', string>>;
+export type PostErrors = Partial<Record<'title' | 'intro' | 'body' | 'image', string>>;
 
 const field = (fd: FormData, k: string, max: number) => {
   const v = fd.get(k);
   return typeof v === 'string' ? v.trim().slice(0, max) : '';
 };
-
-/** Today as YYYY-MM-DD, in the shop's time zone. */
-export const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Amsterdam' }).format(new Date());
-
-const isDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`));
 
 /** "2026-12-14" → "14 December 2026" */
 export const formatPostDate = (ymd: string) =>
@@ -38,8 +30,6 @@ export function checkPostForm(fd: FormData) {
     title: field(fd, 'title', POST_LIMITS.title),
     intro: field(fd, 'intro', POST_LIMITS.intro),
     body: field(fd, 'body', POST_LIMITS.body).replace(/\r\n/g, '\n'),
-    author: field(fd, 'author', POST_LIMITS.author),
-    publishedOn: field(fd, 'published_on', 10),
     imageAlt: field(fd, 'image_alt', POST_LIMITS.imageAlt),
     isPublished: fd.get('is_published') === 'on',
     removeImage: fd.get('remove_image') === 'on',
@@ -48,8 +38,6 @@ export function checkPostForm(fd: FormData) {
   if (!values.title) errors.title = 'Please enter a title.';
   if (!values.intro) errors.intro = 'Please write a short intro.';
   if (!values.body) errors.body = 'Please write the post.';
-  if (!values.author) errors.author = 'Please enter the author’s name.';
-  if (!isDate(values.publishedOn)) errors.publishedOn = 'Please choose a date.';
   const { removeImage: _, ...rest } = values;
   const input: PostInput = { ...rest, slug: slugify(values.title).slice(0, POST_LIMITS.slug).replace(/-+$/, '') || 'post' };
   return { values, input, errors };

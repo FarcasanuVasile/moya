@@ -1,6 +1,8 @@
 ---
 import { Image } from 'astro:assets';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import Avatar from '../../components/Avatar.astro';
+import { avatarUrl } from '../../lib/server/profiles';
 import { formatPostDate, postBlocks } from '../../lib/posts';
 import { getPublishedPost, getRenamedPostSlug } from '../../lib/server/posts';
 import { productImageUrl } from '../../lib/server/products';
@@ -22,11 +24,13 @@ const alt = post.image_alt || post.title;
     <p><a href="/blog" class="link">← All posts</a></p>
 
     <h1 id="post-heading" class="mt-10 text-4xl leading-tight text-balance sm:text-5xl">{post.title}</h1>
-    <p class="mt-5">
-      By <strong>{post.author}</strong>
-      <span aria-hidden="true"> · </span>
-      <time datetime={post.published_on}>{formatPostDate(post.published_on)}</time>
-    </p>
+    <div class="mt-6 flex items-center gap-4">
+      <Avatar name={post.author} url={avatarUrl(post.author_avatar)} class="size-14 text-lg" />
+      <p class="leading-snug">
+        <span class="sr-only">By </span><strong class="block">{post.author}</strong>
+        <time datetime={post.published_on} class="text-sm">{formatPostDate(post.published_on)}</time>
+      </p>
+    </div>
 
     {
       img && (
