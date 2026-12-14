@@ -1,0 +1,177 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { site } from '../config/site';
+
+// Last time the text below changed: update it with every change.
+const UPDATED = '14 December 2026';
+
+// Sections below the intro. Each has paragraphs and/or a list; `items` entries may start with a bold label.
+type Section = { id: string; title: string; paragraphs?: string[]; items?: { label?: string; text: string }[]; after?: string[] };
+
+const SECTIONS: Section[] = [
+  {
+    id: 'scope',
+    title: '1. When these terms apply',
+    paragraphs: [
+      'These terms apply to every order placed in our online shop and to every agreement between you and MOYA Aroma Therapy. By placing an order, you accept them. You can read, save or print them at any time on this page.',
+      'Our shop is meant for consumers living in the Netherlands. We currently deliver to addresses in the Netherlands only.',
+    ],
+  },
+  {
+    id: 'products',
+    title: '2. Products and prices',
+    paragraphs: [
+      'We describe our products, sizes and photos as accurately as we can. Small differences, for example in the colour of a photo or the scent of a natural product from one batch to the next, are possible.',
+      'All prices are in euros and include VAT. Delivery costs are shown separately in your cart and at checkout before you order. If an order qualifies for free delivery, this is also shown in your cart.',
+      'Products are available while stock lasts. If a product sells out or a price changes while it is in your cart, we show this in your cart and at checkout before you order. An obvious mistake in a price or description does not bind us.',
+    ],
+  },
+  {
+    id: 'ordering',
+    title: '3. Ordering',
+    paragraphs: [
+      'You need an account to order. Keep your password to yourself: orders placed with your account are treated as placed by you.',
+      'At checkout, you choose a delivery address and a payment method and see the total price. The agreement is made when you complete your order: when you press “Place order” (pay on delivery), or when your online payment succeeds. We then send a confirmation by email.',
+      'We may refuse or cancel an order if there is a good reason to, for example suspected fraud or an obvious error in price. If you have already paid, we refund the full amount.',
+    ],
+  },
+  {
+    id: 'payment',
+    title: '4. Payment',
+    paragraphs: ['You can pay in the following ways, as offered at checkout:'],
+    items: [
+      { label: 'iDEAL', text: 'paid immediately through your own bank.' },
+      { label: 'Credit or debit card', text: 'including Apple Pay and Google Pay where available.' },
+      { label: 'Pay on delivery', text: 'you pay when you receive your order.' },
+    ],
+    after: [
+      'Online payments are processed securely by our payment provider, Stripe. We never see your card or bank details. An online payment must be completed within 30 minutes; if it is not, or if you cancel it, your order is cancelled automatically and nothing is charged.',
+    ],
+  },
+  {
+    id: 'delivery',
+    title: '5. Delivery',
+    paragraphs: [
+      'We deliver to the address you choose at checkout. Please make sure it is correct and complete.',
+      'We aim to ship your order as soon as possible. If delivery takes longer than 30 days after your order, or we cannot deliver at all, we will let you know. You may then cancel your order free of charge, and we will refund anything you have paid within 14 days.',
+      'The risk of loss or damage passes to you when the order is delivered to you.',
+    ],
+  },
+  {
+    id: 'withdrawal',
+    title: '6. Your right to cancel (14 days)',
+    paragraphs: [
+      'You may cancel your purchase without giving a reason within 14 days after you, or someone you named, received the products.',
+      'To cancel, email us at ' + site.email + ' with your name, order number and the products you want to return, or use the model form below. Then send the products back within 14 days after telling us. The cost of returning the products is yours.',
+      'We refund the purchase price and the standard delivery cost within 14 days after receiving your cancellation, using the same payment method you used, unless we agree otherwise. We may wait with the refund until we have received the products back or you have shown that you sent them.',
+      'Handle the products only as you would in a shop. If a product is worth less because you used it more than was needed to judge it, we may deduct that loss from the refund.',
+    ],
+    items: [
+      {
+        label: 'Exception: sealed products',
+        text: 'for reasons of health and hygiene, the right to cancel ends for a product with a seal once that seal has been broken after delivery. Please only open a bottle when you are sure you want to keep it.',
+      },
+    ],
+  },
+  {
+    id: 'model-form',
+    title: 'Model cancellation form',
+    paragraphs: ['Only fill in and send this form if you want to cancel your purchase. You may also send the same information in your own words.'],
+    items: [
+      { text: 'To: MOYA Aroma Therapy, ' + site.email },
+      { text: 'I hereby give notice that I cancel my purchase of the following products:' },
+      { text: 'Order number, ordered on (date) and received on (date):' },
+      { text: 'Your name and address:' },
+      { text: 'Date, and your signature (only if this form is sent on paper):' },
+    ],
+  },
+  {
+    id: 'warranty',
+    title: '7. Warranty and complaints',
+    paragraphs: [
+      'Our products must be as described and suitable for normal use. Dutch law gives you rights if this is not the case, for example when a product arrives damaged or leaking.',
+      'Please check your order when it arrives and tell us about any problem as soon as possible, preferably within 2 months of finding it, with photos if you can. Email us at ' + site.email + '. We reply within 14 days and will repair, replace or refund the product, as the law requires.',
+      'If we cannot solve a complaint together, you can take it to the competent court in the Netherlands.',
+    ],
+  },
+  {
+    id: 'use',
+    title: '8. Using our products',
+    paragraphs: [
+      'Essential oils are concentrated natural products. Always follow the directions and warnings on the label and on our product pages, keep them out of the reach of children, and stop using a product if it causes irritation.',
+      'Our product information is general and is not medical advice. If you are pregnant, breastfeeding, have a health condition or take medication, ask a doctor or pharmacist before use.',
+    ],
+  },
+  {
+    id: 'liability',
+    title: '9. Liability',
+    paragraphs: [
+      'We are not liable for damage caused by using a product in a way that goes against its label or our directions. Nothing in these terms limits your rights under mandatory consumer law, or our liability where the law does not allow it to be limited.',
+    ],
+  },
+  {
+    id: 'privacy',
+    title: '10. Privacy',
+    paragraphs: ['We handle your personal data as described in our Privacy Policy.'],
+  },
+  {
+    id: 'law',
+    title: '11. Changes and applicable law',
+    paragraphs: [
+      'We may change these terms. The terms that apply to an order are the ones shown on this page when you placed it.',
+      'These terms and every agreement with us are governed by Dutch law. This does not take away the protection you have under the mandatory rules of the country where you live.',
+    ],
+  },
+];
+---
+
+<BaseLayout
+  title="Terms & Conditions"
+  description="The terms for ordering from MOYA: prices, ordering, payment, delivery, your 14-day right to cancel, warranty and complaints."
+>
+  <article class="mx-auto max-w-3xl px-4 py-20 sm:px-6 md:py-28" aria-labelledby="terms-heading">
+    <p class="text-sm font-bold tracking-[0.2em] text-sage-dark uppercase">Terms &amp; Conditions</p>
+    <h1 id="terms-heading" class="mt-3 text-4xl leading-tight text-balance sm:text-5xl md:text-6xl">
+      The terms of our shop
+    </h1>
+    <p class="mt-6 text-sm">Last updated: {UPDATED}</p>
+    <div class="mt-8 space-y-5 text-lg leading-relaxed">
+      <p>
+        These terms explain how ordering from MOYA Aroma Therapy works: prices, payment, delivery, your right to cancel and
+        what to do if something is wrong with your order.
+      </p>
+      <p>
+        Questions? Email us at <a href={`mailto:${site.email}`} class="link">{site.email}</a>.
+      </p>
+    </div>
+
+    {
+      SECTIONS.map((s) => (
+        <section class="mt-12 border-t border-sand pt-10" aria-labelledby={`${s.id}-heading`}>
+          <h2 id={`${s.id}-heading`} class="text-2xl md:text-3xl">
+            {s.title}
+          </h2>
+          <div class="mt-4 space-y-4 text-lg leading-relaxed">
+            {s.paragraphs?.map((p) => <p>{p}</p>)}
+            {s.items && (
+              <ul class="list-disc space-y-3 pl-6 marker:text-sage-dark">
+                {s.items.map((i) => (
+                  <li>
+                    {i.label && <strong>{i.label}: </strong>}
+                    {i.text}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {s.after?.map((p) => <p>{p}</p>)}
+            {s.id === 'privacy' && (
+              <p>
+                <a href="/privacy" class="link">Read the Privacy Policy</a>
+              </p>
+            )}
+          </div>
+        </section>
+      ))
+    }
+  </article>
+</BaseLayout>

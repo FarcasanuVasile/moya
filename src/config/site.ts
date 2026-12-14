@@ -36,4 +36,5 @@ export const footerLinks: { href: string; label: string; shopOnly?: boolean }[] 
   { href: '/shipping-returns', label: 'Shipping & Returns', shopOnly: true },
   { href: '/terms', label: 'Terms & Conditions' },
   { href: '/privacy', label: 'Privacy Policy' },
+  { href: '/legal-product-safety', label: 'Legal & Product Safety' },
 ];
