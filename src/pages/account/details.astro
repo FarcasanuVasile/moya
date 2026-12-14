@@ -21,7 +21,7 @@ const passwordChanged = Astro.url.searchParams.has('password');
         </div>
       )
     }
-    <dl class="mt-6 grid gap-x-8 gap-y-4 sm:grid-cols-[8rem_minmax(0,1fr)]">
+    <dl class="mt-6 grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-[8rem_minmax(0,1fr)]">
       <dt class="font-bold">Name</dt>
       <dd>{name || '—'}</dd>
       <dt class="font-bold">Email</dt>

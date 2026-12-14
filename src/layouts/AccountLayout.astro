@@ -28,11 +28,11 @@ const links = [
 <BaseLayout title={title} description="Your Moya account." noindex>
   <section class="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-20">
     <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-      <h1 class="text-4xl md:text-5xl">{name ? `Hello, ${name}` : 'Your account'}</h1>
+      <h1 class="break-words text-4xl md:text-5xl">{name ? `Hello, ${name}` : 'Your account'}</h1>
       {admin && <a href="/admin" class="link">Admin</a>}
     </div>
 
-    <div class="mt-10 grid gap-8 md:grid-cols-[14rem_minmax(0,1fr)] md:gap-12">
+    <div class="mt-10 grid grid-cols-1 gap-8 md:grid-cols-[14rem_minmax(0,1fr)] md:gap-12">
       <SideNav label="Account" links={links} current={current} signOut />
       <div class="min-w-0">
         <slot />

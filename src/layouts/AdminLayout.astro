@@ -33,7 +33,7 @@ try {
       <a href="/account" class="link">My account</a>
     </div>
 
-    <div class="mt-10 grid gap-8 md:grid-cols-[14rem_minmax(0,1fr)] md:gap-12">
+    <div class="mt-10 grid grid-cols-1 gap-8 md:grid-cols-[14rem_minmax(0,1fr)] md:gap-12">
       <SideNav label="Admin" links={ADMIN_TABS} current={current} counts={{ messages: { count: unread, label: unread === 1 ? 'unread message' : 'unread messages' } }} />
       <div class="min-w-0 rounded-2xl border border-sand bg-white/50 p-6 sm:p-8">
         <div class="flex flex-wrap items-center justify-between gap-4">

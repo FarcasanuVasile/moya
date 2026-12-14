@@ -17,7 +17,7 @@ const { label, links, current, signOut = false, counts = {} } = Astro.props;
 const item = 'flex w-full items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 text-left text-sage-dark';
 ---
 
-<nav aria-label={label} class="self-start rounded-2xl border border-sand bg-white/50 p-3">
+<nav aria-label={label} class="min-w-0 self-start rounded-2xl border border-sand bg-white/50 p-3">
   <ul class="flex gap-1 overflow-x-auto md:flex-col">
     {
       links.map((l) => (
