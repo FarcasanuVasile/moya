@@ -6,7 +6,7 @@ import { getSecret } from 'astro:env/server';
 import { geolocation, ipAddress, waitUntil } from '@vercel/functions';
 import { getPool } from './db';
 
-const SKIP = /^\/(admin|api|_astro|_image|_actions|@|favicon|apple-touch-icon|robots\.txt|sitemap)/;
+const SKIP = /^\/(api|_astro|_image|_actions|@|favicon|apple-touch-icon|robots\.txt|sitemap)/;
 const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|curl|wget|python|headless|lighthouse/i;
 
 // Browser, operating system and device type from the user agent. The first match wins, so in-app browsers
@@ -51,7 +51,7 @@ const cut = (s: string | null | undefined, max: number) => (s ? s.slice(0, max) 
 const num = (s: string | undefined) => (s && Number.isFinite(Number(s)) ? Number(s) : null);
 
 /**
- * Logs one page view (HTML pages only, not the admin, files or API calls), after the response is sent:
+ * Logs one page view (HTML pages only, admin pages included; not files or API calls), after the response is sent:
  * it never slows down or breaks the page.
  */
 export function logPageView(context: APIContext, response: Response, userId: string | null) {
