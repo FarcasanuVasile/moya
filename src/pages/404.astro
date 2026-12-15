@@ -5,11 +5,16 @@ Astro.response.status = 404;
 ---
 
 <BaseLayout title="Page not found" description="This page doesn’t exist." noindex>
-  <section class="mx-auto max-w-xl px-4 py-24 text-center sm:px-6">
-    <h1 class="text-4xl md:text-5xl">Page not found</h1>
-    <p class="mt-4 text-lg leading-relaxed">Sorry, this page doesn’t exist, or it has moved.</p>
-    <p class="mt-8">
-      <a href="/" class="btn">Back to the homepage</a>
-    </p>
+  <!-- Opener (Banner): the head on the left columns, the line and the way home on the right. -->
+  <section class="py-30 md:py-44">
+    <div class="wrap grid gap-10 md:grid-cols-12 md:items-end md:gap-8">
+      <h1 class="max-w-[12ch] text-display leading-[1.02] md:col-span-7">Page not found</h1>
+      <div class="md:col-span-5 md:col-start-8 md:border-l md:border-rule md:pl-10">
+        <p class="text-lead leading-relaxed text-ink">Sorry, this page doesn’t exist, or it has moved.</p>
+        <p class="mt-8">
+          <a href="/" class="btn">Back to the homepage</a>
+        </p>
+      </div>
+    </div>
   </section>
 </BaseLayout>

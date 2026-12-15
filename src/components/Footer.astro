@@ -1,77 +1,108 @@
 ---
+import { Image } from 'astro:assets';
+import logo from '../assets/logo.png';
 import PaymentIcons from './PaymentIcons.astro';
 import { footerLinks, site } from '../config/site';
+
+export interface Credit {
+  /** The photographer, as Wikimedia Commons names them. */
+  author: string;
+  /** The file's page on Commons. */
+  href: string;
+  /** e.g. "CC BY-SA 4.0". */
+  license: string;
+}
 
 interface Props {
   shopEnabled: boolean;
   cardEnabled?: boolean;
   idealEnabled?: boolean;
   codEnabled?: boolean;
+  /** Library photographs shown on this page; CC BY and CC BY-SA need their credit on the page. */
+  credits?: Credit[];
 }
+const { credits = [] } = Astro.props;
 const links = footerLinks.filter((link) => Astro.props.shopEnabled || !link.shopOnly);
 
 const year = new Date().getFullYear();
-const linkClass = 'text-sage-dark underline-offset-4 hover:underline hover:decoration-sand hover:decoration-2';
+const linkClass = 'text-ink underline-offset-4 transition-colors hover:text-accent hover:underline';
 ---
 
-<footer class="border-t border-sand text-sm">
-  <div class="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6 md:flex-row md:items-start md:justify-between">
-    <ul class="space-y-3" aria-label="Contact">
-      <li>
-        <a href={`mailto:${site.email}`} class={`inline-flex items-center gap-2 break-all ${linkClass}`}>
-          <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true">
-            <rect x="3" y="5" width="18" height="14" rx="2"></rect>
-            <path d="M3.5 6.5l8.5 6.5 8.5-6.5"></path>
-          </svg>
-          {site.email}
-        </a>
-      </li>
-      <li>
-        <a href={site.instagram.url} target="_blank" rel="noopener" class={`inline-flex items-center gap-2 ${linkClass}`}>
-          <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-            <rect x="3" y="3" width="18" height="18" rx="5"></rect>
-            <circle cx="12" cy="12" r="4"></circle>
-            <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"></circle>
-          </svg>
-          <span><span class="sr-only">Instagram: </span>@{site.instagram.handle}</span>
-          <span class="sr-only">(opens in a new tab)</span>
-        </a>
-      </li>
-      {
-        site.tiktok.handle && (
-          <li>
-            <a href={site.tiktok.url} target="_blank" rel="noopener" class={`inline-flex items-center gap-2 ${linkClass}`}>
-              <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5"></path>
-                <path d="M14 3c.5 2.8 2.4 4.6 5 4.8"></path>
-              </svg>
-              <span><span class="sr-only">TikTok: </span>@{site.tiktok.handle}</span>
-              <span class="sr-only">(opens in a new tab)</span>
-            </a>
-          </li>
-        )
-      }
-    </ul>
+<footer class="mt-auto border-t border-rule bg-paper-2">
+  <div class="wrap pt-16 pb-10">
+    <!-- The mast: the wordmark large, the contact and the links beneath it. -->
+    <a href="/" class="inline-block" aria-label={`${site.name}, home`}>
+      <Image src={logo} alt="" height={80} densities={[1, 2]} class="h-14 w-auto md:h-20" />
+    </a>
 
-    <nav aria-label="Help and legal">
-      <ul class="flex flex-col gap-3 md:items-end">
+    <div class="mt-12 grid gap-10 border-t border-rule pt-10 md:grid-cols-12 md:gap-8">
+      <ul class="space-y-3 md:col-span-5" aria-label="Contact">
+        <li>
+          <a href={`mailto:${site.email}`} class={`inline-flex items-center gap-2 break-all ${linkClass}`}>
+            <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+              <path d="M3.5 6.5l8.5 6.5 8.5-6.5"></path>
+            </svg>
+            {site.email}
+          </a>
+        </li>
+        <li>
+          <a href={site.instagram.url} target="_blank" rel="noopener" class={`inline-flex items-center gap-2 ${linkClass}`}>
+            <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="5"></rect>
+              <circle cx="12" cy="12" r="4"></circle>
+              <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"></circle>
+            </svg>
+            <span><span class="sr-only">Instagram: </span>@{site.instagram.handle}</span>
+            <span class="sr-only">(opens in a new tab)</span>
+          </a>
+        </li>
         {
-          links.map(({ href, label }) => (
+          site.tiktok.handle && (
             <li>
-              <a href={href} class={linkClass}>
-                {label}
+              <a href={site.tiktok.url} target="_blank" rel="noopener" class={`inline-flex items-center gap-2 ${linkClass}`}>
+                <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5"></path>
+                  <path d="M14 3c.5 2.8 2.4 4.6 5 4.8"></path>
+                </svg>
+                <span><span class="sr-only">TikTok: </span>@{site.tiktok.handle}</span>
+                <span class="sr-only">(opens in a new tab)</span>
               </a>
             </li>
-          ))
+          )
         }
       </ul>
-    </nav>
-  </div>
 
-  <div class="border-t border-sand">
-    <div class="mx-auto flex max-w-6xl flex-col items-center gap-4 px-4 py-5 sm:px-6 md:flex-row md:justify-between">
-      {Astro.props.shopEnabled && <PaymentIcons cards={Astro.props.cardEnabled ?? true} ideal={Astro.props.idealEnabled ?? true} cod={Astro.props.codEnabled ?? true} />}
-      <p class="text-xs">© {year} {site.name}. All rights reserved.</p>
+      <nav aria-label="Help and legal" class="md:col-span-7">
+        <ul class="grid gap-x-8 gap-y-3 sm:grid-cols-2">
+          {
+            links.map(({ href, label }) => (
+              <li>
+                <a href={href} class={linkClass}>
+                  {label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
     </div>
+
+    <div class="mt-12 flex flex-col gap-4 border-t border-rule pt-6 text-sm text-ink-2 md:flex-row md:items-center md:justify-between">
+      {Astro.props.shopEnabled && <PaymentIcons cards={Astro.props.cardEnabled ?? true} ideal={Astro.props.idealEnabled ?? true} cod={Astro.props.codEnabled ?? true} />}
+      <p>© {year} {site.name} Aroma Therapy</p>
+    </div>
+    {
+      credits.length > 0 && (
+        <p data-credits class="mt-4 text-xs text-ink-2">
+          Photographs:{' '}
+          {credits.map((c, i) => (
+            <>
+              <a href={c.href} class="underline underline-offset-2 hover:text-accent">{c.author}</a> ({c.license}, Wikimedia Commons){i < credits.length - 1 ? ', ' : '.'}
+            </>
+          ))}
+        </p>
+      )
+    }
   </div>
 </footer>

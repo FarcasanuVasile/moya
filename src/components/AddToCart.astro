@@ -14,13 +14,13 @@ const qtyId = `qty-${productId}`;
 
 {
   max === 0 ? (
-    <p class="mt-8 font-bold text-red-800">Out of stock</p>
+    <p class="mt-8 font-bold text-error">Out of stock</p>
   ) : (
     <form method="post" action="/cart/add" data-ajax-cart="add" class="relative z-10 mt-8 flex items-end gap-3">
       <input type="hidden" name="product_id" value={productId} />
       <input type="hidden" name="back" value={back} />
       <div>
-        <label for={qtyId} class="block text-sm font-bold">
+        <label for={qtyId} class="block text-sm text-ink-2">
           Quantity<span class="sr-only"> of {productName}</span>
         </label>
         <input
@@ -32,10 +32,10 @@ const qtyId = `qty-${productId}`;
           max={max}
           value="1"
           required
-          class="mt-2 w-20 rounded-lg border border-ink/65 bg-white/50 px-2 py-3 text-center hover:border-sage-dark focus:border-sage-dark"
+          class="mt-2 h-12 w-20 rounded-card border border-muted bg-paper-2 px-2 text-center tabular-nums transition-colors hover:border-accent"
         />
       </div>
-      <button type="submit" class="btn">
+      <button type="submit" class="btn grow">
         Add to cart<span class="sr-only">: {productName}</span>
       </button>
     </form>

@@ -26,32 +26,42 @@ const info = Object.fromEntries(INFO_KEYS.map((k) => [k, product[k]])) as Produc
 ---
 
 <BaseLayout title={product.name} description={summary} image={img} imageAlt={product.name} type="product">
-  <section class="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-20">
-    <p><a href="/products" class="link">← {shopEnabled ? 'Back to the shop' : 'All products'}</a></p>
+  <section class="pt-10 pb-30 md:pt-14 md:pb-36">
+    <div class="wrap">
+    <p>
+      <a href="/products" class="link inline-flex items-center gap-2">
+        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+        {shopEnabled ? 'Back to the shop' : 'All products'}
+      </a>
+    </p>
 
-    <div class="mt-8 grid gap-10 md:grid-cols-2 md:gap-16">
-      <ProductGallery name={product.name} images={images} />
+    <!-- The offer: the photographs on seven columns, the buy column beside them (sticky on large screens). -->
+    <div class="mt-8 grid gap-12 md:grid-cols-12 md:gap-8">
+      <div class="md:col-span-7">
+        <ProductGallery name={product.name} images={images} />
+      </div>
 
-      <div>
-        <h1 class="text-4xl md:text-5xl">{product.name}</h1>
+      <div class="md:col-span-5 lg:col-span-4 lg:col-start-9">
+        <div class="lg:sticky lg:top-28">
+        <h1 class="max-w-none text-display-s leading-[1.02]">{product.name}</h1>
         {
           (shopEnabled || product.size) && (
-            <p class="mt-4 flex flex-wrap items-center gap-x-4">
-              {shopEnabled && <span class="text-2xl">{formatPrice(product.price_cents)}</span>}
+            <p class="mt-5 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+              {shopEnabled && <span class="text-2xl font-bold tabular-nums">{formatPrice(product.price_cents)}</span>}
               {product.size && (
-                <span class={shopEnabled ? 'text-lg text-ink/80' : 'text-lg'}>
+                <span class={shopEnabled ? 'text-lg text-ink-2' : 'text-lg'}>
                   {shopEnabled && <span aria-hidden="true">· </span>}
                   <span class="sr-only">Size: </span>
                   {product.size}
                 </span>
               )}
-              {shopEnabled && product.stock > 0 && product.stock <= 5 && <span class="text-sm">Only {product.stock} left</span>}
+              {shopEnabled && product.stock > 0 && product.stock <= 5 && <span class="text-sm text-ink-2">Only {product.stock} left</span>}
             </p>
           )
         }
 
         {paragraphs.length > 0 && (
-          <div class="mt-6 space-y-4 text-lg leading-relaxed">
+          <div class="mt-6 space-y-4 border-t border-rule pt-6 text-lg leading-relaxed">
             {paragraphs.map((p, i) => {
               // The first line of the description is bold (e.g. "A refreshing sensation.").
               if (i > 0) return <p class="whitespace-pre-line">{p}</p>;
@@ -78,7 +88,9 @@ const info = Object.fromEntries(INFO_KEYS.map((k) => [k, product[k]])) as Produc
         }
 
         <ProductSections info={info} usage={product.usage} benefits={product.benefits} />
+        </div>
       </div>
+    </div>
     </div>
   </section>
 </BaseLayout>

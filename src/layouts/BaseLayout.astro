@@ -3,15 +3,18 @@ import { Font } from 'astro:assets';
 import '../styles/global.css';
 import SEO from '../components/SEO.astro';
 import Header from '../components/Header.astro';
-import Footer from '../components/Footer.astro';
+import Footer, { type Credit } from '../components/Footer.astro';
 import { site } from '../config/site';
 import Notice from '../components/Notice.astro';
 import Toast from '../components/Toast.astro';
 import { getShopSettings } from '../lib/server/settings';
 import { getCartCount } from '../lib/server/cart';
 
-type Props = import('astro/types').ComponentProps<typeof SEO>;
-const props = Astro.props;
+type Props = import('astro/types').ComponentProps<typeof SEO> & {
+  /** Library photographs on this page, credited in the footer. */
+  credits?: Credit[];
+};
+const { credits, ...props } = Astro.props;
 const { shopEnabled, cardEnabled, idealEnabled, codEnabled } = await getShopSettings();
 // The cart icon appears only while the shop is open.
 let cartCount = 0;
@@ -25,7 +28,7 @@ if (shopEnabled) {
 ---
 
 <!doctype html>
-<html lang={site.lang}>
+<html lang={site.lang} class="overflow-x-clip">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -38,10 +41,10 @@ if (shopEnabled) {
     <link rel="sitemap" href="/sitemap-index.xml" />
     <SEO {...props} />
   </head>
-  <body class="flex min-h-dvh flex-col">
+  <body class="flex min-h-dvh flex-col overflow-x-clip">
     <a
       href="#main"
-      class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-cream focus:px-4 focus:py-2"
+      class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-ink focus:px-4 focus:py-2 focus:text-paper"
       >Skip to content</a
     >
     <Header shopEnabled={shopEnabled} cartCount={cartCount} />
@@ -49,7 +52,12 @@ if (shopEnabled) {
       <Notice />
       <slot />
     </main>
-    <Footer shopEnabled={shopEnabled} cardEnabled={cardEnabled} idealEnabled={idealEnabled} codEnabled={codEnabled} />
+    <Footer shopEnabled={shopEnabled} cardEnabled={cardEnabled} idealEnabled={idealEnabled} codEnabled={codEnabled} credits={credits} />
     <Toast />
+    <!-- Photo slots: a stand-in that fails to load is dropped; window.hallmarkSlots({ hero: '/photos/field.jpg' }) swaps in your own. -->
+    <script is:inline>
+      window.hallmarkSlots = (m) => { for (const [k, v] of Object.entries(m)) { const s = document.querySelector(`[data-slot="${k}"]`); if (!s) continue; const im = new Image(); im.src = typeof v === 'string' ? v : v.src; im.alt = (typeof v === 'object' && v.alt) || s.dataset.alt || ''; s.querySelectorAll(':scope > img').forEach((o) => o.remove()); s.prepend(im); } };
+      document.querySelectorAll('[data-slot] img').forEach((i) => { if (i.complete && !i.naturalWidth) i.remove(); else i.addEventListener('error', () => i.remove(), { once: true }); });
+    </script>
   </body>
 </html>

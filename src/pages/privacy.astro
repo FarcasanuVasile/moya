@@ -123,48 +123,69 @@ const SECTIONS: Section[] = [
   title="Privacy Policy"
   description="What personal data MOYA collects, why, who we share it with, how long we keep it and what your rights are."
 >
-  <article class="mx-auto max-w-3xl px-4 py-20 sm:px-6 md:py-28" aria-labelledby="privacy-heading">
-    <p class="text-sm font-bold tracking-[0.2em] text-sage-dark uppercase">Privacy Policy</p>
-    <h1 id="privacy-heading" class="mt-3 text-4xl leading-tight text-balance sm:text-5xl md:text-6xl">
-      How we handle your personal data
-    </h1>
-    <p class="mt-6 text-sm">Last updated: {UPDATED}</p>
-    <p class="mt-8 font-serif text-xl leading-relaxed text-sage-dark italic md:text-2xl">
-      We respect your privacy and only use your personal data for what you would expect.
-    </p>
-    <div class="mt-8 space-y-5 text-lg leading-relaxed">
-      <p>
-        This policy explains what personal data {site.name.toUpperCase()} Aroma Therapy collects when you visit this website,
-        contact us, create an account or place an order, and what we do with it. We are responsible for this data under
-        the European General Data Protection Regulation (GDPR).
-      </p>
-      <p>
-        Questions about your data? Email us at <a href={`mailto:${site.email}`} class="link">{site.email}</a>.
-      </p>
-    </div>
+  <!-- Long Document: the head on the left columns; below, a sticky contents list beside the text. -->
+  <article class="wrap py-24 md:py-30" aria-labelledby="privacy-heading">
+    <header class="grid gap-8 lg:grid-cols-12">
+      <div class="lg:col-span-8">
+        <h1 id="privacy-heading" class="text-display-s leading-[1.02]">How we handle your personal data</h1>
+        <p class="mt-6 text-sm text-ink-2">Last updated: {UPDATED}</p>
+      </div>
+    </header>
 
-    {
-      SECTIONS.map((s) => (
-        <section class="mt-12 border-t border-sand pt-10" aria-labelledby={`${s.id}-heading`}>
-          <h2 id={`${s.id}-heading`} class="text-2xl md:text-3xl">
-            {s.title}
-          </h2>
-          <div class="mt-4 space-y-4 text-lg leading-relaxed">
-            {s.paragraphs?.map((p) => <p>{p}</p>)}
-            {s.items && (
-              <ul class="list-disc space-y-3 pl-6 marker:text-sage-dark">
-                {s.items.map((i) => (
-                  <li>
-                    {i.label && <strong>{i.label}: </strong>}
-                    {i.text}
-                  </li>
-                ))}
-              </ul>
-            )}
-            {s.after?.map((p) => <p>{p}</p>)}
-          </div>
-        </section>
-      ))
-    }
+    <div class="mt-12 grid gap-12 border-t border-rule pt-12 md:mt-16 lg:grid-cols-12 lg:gap-8">
+      <nav class="lg:col-span-4 xl:col-span-3" aria-label="Contents">
+        <ul class="space-y-1 text-sm lg:sticky lg:top-28">
+          {
+            SECTIONS.map((s) => (
+              <li>
+                <a href={`#${s.id}`} class="block py-1.5 text-ink-2 transition-colors hover:text-accent">
+                  {s.title}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+
+      <div class="max-w-[68ch] lg:col-span-8 lg:col-start-5">
+        <p class="font-display text-lead leading-[1.45] text-ink">
+          We respect your privacy and only use your personal data for what you would expect.
+        </p>
+        <div class="mt-6 space-y-5 text-lg leading-[1.7]">
+          <p>
+            This policy explains what personal data {site.name.toUpperCase()} Aroma Therapy collects when you visit this website,
+            contact us, create an account or place an order, and what we do with it. We are responsible for this data under
+            the European General Data Protection Regulation (GDPR).
+          </p>
+          <p>
+            Questions about your data? Email us at <a href={`mailto:${site.email}`} class="link">{site.email}</a>.
+          </p>
+        </div>
+
+        {
+          SECTIONS.map((s) => (
+            <section id={s.id} class="mt-12 scroll-mt-28 border-t border-rule pt-10" aria-labelledby={`${s.id}-heading`}>
+              <h2 id={`${s.id}-heading`} class="text-title leading-[1.2] text-accent">
+                {s.title}
+              </h2>
+              <div class="mt-5 space-y-4 text-lg leading-[1.7]">
+                {s.paragraphs?.map((p) => <p>{p}</p>)}
+                {s.items && (
+                  <ul class="list-disc space-y-3 pl-6 marker:text-accent">
+                    {s.items.map((i) => (
+                      <li>
+                        {i.label && <strong>{i.label}: </strong>}
+                        {i.text}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {s.after?.map((p) => <p>{p}</p>)}
+              </div>
+            </section>
+          ))
+        }
+      </div>
+    </div>
   </article>
 </BaseLayout>

@@ -15,11 +15,11 @@ const { name, url, class: className = 'size-12 text-base' } = Astro.props;
 
 {
   url ? (
-    <img src={url} alt="" width="96" height="96" class:list={['shrink-0 rounded-full border border-sand object-cover', className]} />
+    <img src={url} alt="" width="96" height="96" class:list={['shrink-0 rounded-full border border-rule object-cover', className]} />
   ) : (
     <span
       aria-hidden="true"
-      class:list={['grid shrink-0 place-items-center rounded-full bg-sage-dark font-serif tracking-wider text-white', className]}
+      class:list={['grid shrink-0 place-items-center rounded-full bg-accent font-display text-accent-ink', className]}
     >
       {initials(name) || '?'}
     </span>

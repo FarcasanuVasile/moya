@@ -15,24 +15,24 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const isActive = (href: string) => (href === '/' ? path === '/' : path === href || path.startsWith(`${href}/`));
 ---
 
-<header class="sticky top-0 z-40 border-b border-sand bg-cream/95 backdrop-blur">
-  <div class="mx-auto flex h-20 max-w-6xl items-center justify-between px-4 sm:px-6">
+<header class="sticky top-0 z-40 border-b border-rule bg-paper">
+  <div class="wrap flex h-20 items-center justify-between">
     <a href="/" class="-m-1 p-1" aria-label={`${site.name}, home`}>
       <!-- Transparent wordmark (made from src/assets/logo.jpeg), 927×302. -->
-      <Image src={logo} alt="" height={48} densities={[1, 2]} loading="eager" class="h-10 w-auto sm:h-12" />
+      <Image src={logo} alt="" height={56} densities={[1, 2]} loading="eager" class="h-11 w-auto sm:h-14" />
     </a>
 
     <div class="flex items-center gap-1 md:gap-4 lg:gap-8">
     <!-- Desktop menu -->
     <nav aria-label="Main" class="hidden md:block">
-      <ul class="flex items-center gap-3 lg:gap-8">
+      <ul class="flex items-center gap-4 lg:gap-8">
         {
           navLinks.map(({ href, label }) => (
             <li>
               <a
                 href={href}
                 aria-current={isActive(href) ? 'page' : undefined}
-                class="border-b-2 border-transparent py-1 text-sm font-medium uppercase tracking-widest text-sage-dark transition-colors hover:border-sand aria-[current=page]:border-sage-dark"
+                class="border-b border-transparent py-1 text-[0.9375rem] whitespace-nowrap text-ink transition-colors hover:border-rule hover:text-accent aria-[current=page]:border-accent aria-[current=page]:text-accent"
               >
                 {label}
               </a>
@@ -106,15 +106,15 @@ const isActive = (href: string) => (href === '/' ? path === '/' : path === href 
   </div>
 
   <!-- Mobile menu panel -->
-  <nav id="mobile-menu" aria-label="Main" class="hidden border-t border-sand md:hidden">
-    <ul class="mx-auto max-w-6xl divide-y divide-sand px-4 sm:px-6">
+  <nav id="mobile-menu" aria-label="Main" class="hidden border-t border-rule bg-paper md:hidden">
+    <ul class="wrap divide-y divide-rule">
       {
         navLinks.map(({ href, label }) => (
           <li>
             <a
               href={href}
               aria-current={isActive(href) ? 'page' : undefined}
-              class="block py-4 text-base font-medium uppercase tracking-widest text-sage-dark transition-colors hover:bg-sand/30 aria-[current=page]:underline aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8"
+              class="block py-4 font-display text-2xl text-ink transition-colors hover:text-accent aria-[current=page]:text-accent aria-[current=page]:underline aria-[current=page]:decoration-1 aria-[current=page]:underline-offset-8"
             >
               {label}
             </a>

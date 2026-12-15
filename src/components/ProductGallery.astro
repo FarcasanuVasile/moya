@@ -15,14 +15,14 @@ const alt = (i: number) => (many ? `${name}, photo ${i + 1} of ${images.length}`
 
 {
   images.length === 0 ? (
-    <div class="flex aspect-square items-center justify-center rounded-2xl border border-sand bg-white/50 font-serif text-3xl text-sage">
+    <div class="flex aspect-[4/5] items-center justify-center rounded-card bg-paper-3 font-display text-section text-heading">
       {name}
     </div>
   ) : (
     <div data-gallery>
       <div class="relative">
         <div
-          class="flex aspect-square snap-x snap-mandatory overflow-x-auto overflow-y-hidden rounded-2xl border border-sand bg-white/50 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          class="flex aspect-[4/5] snap-x snap-mandatory overflow-x-auto overflow-y-hidden rounded-card bg-paper-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           role={many ? 'region' : undefined}
           aria-label={many ? `Photos of ${name}` : undefined}
           tabindex={many ? 0 : undefined}
@@ -36,7 +36,7 @@ const alt = (i: number) => (many ? `${name}, photo ${i + 1} of ${images.length}`
               width={1000}
               height={1000}
               widths={[500, 1000, 1500]}
-              sizes="(min-width: 48rem) 45vw, 92vw"
+              sizes="(min-width: 90rem) 760px, (min-width: 48rem) 55vw, 92vw"
               loading={i === 0 ? 'eager' : 'lazy'}
               fetchpriority={i === 0 ? 'high' : undefined}
               class="size-full shrink-0 snap-center object-cover"
@@ -61,7 +61,7 @@ const alt = (i: number) => (many ? `${name}, photo ${i + 1} of ${images.length}`
             <li>
               <a
                 href={`#photo-${i + 1}`}
-                class="block aspect-square overflow-hidden rounded-lg border-2 border-transparent opacity-70 transition hover:opacity-100 aria-[current=true]:border-sage-dark aria-[current=true]:opacity-100"
+                class="block aspect-square overflow-hidden rounded-card border-2 border-transparent opacity-70 transition-[opacity,border-color] hover:opacity-100 aria-[current=true]:border-sage-dark aria-[current=true]:opacity-100"
                 aria-label={`Show photo ${i + 1} of ${images.length}`}
                 aria-current={i === 0 ? 'true' : undefined}
                 data-gallery-thumb={i}
@@ -86,17 +86,29 @@ const alt = (i: number) => (many ? `${name}, photo ${i + 1} of ${images.length}`
     width: 2.75rem;
     height: 2.75rem;
     border-radius: 9999px;
-    background: rgb(255 255 255 / 0.9);
+    background: var(--color-paper-2);
     color: var(--color-ink);
-    box-shadow: 0 1px 4px rgb(0 0 0 / 0.15);
-    transition: background-color 150ms;
+    outline: 1px solid color-mix(in oklab, var(--color-ink) 12%, transparent);
+    outline-offset: -1px;
+    transition: background-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out);
   }
   .gallery-arrow:hover:not(:disabled) {
-    background: var(--color-sand);
+    background: var(--color-rule);
   }
+  .gallery-arrow:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+  .gallery-arrow:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  /* At the first or last photo the arrow leaves (disabled, hidden, and no pointer). */
   .gallery-arrow:disabled {
-    opacity: 0;
-    pointer-events: none;
+    visibility: hidden;
+    cursor: not-allowed;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .gallery-arrow { transition: none; }
   }
 </style>
 

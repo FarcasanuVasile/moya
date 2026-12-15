@@ -1,27 +1,43 @@
+/* Hallmark · shape: Marquee Hero (home), Catalogue (/products), Long Document (legal) · genre: editorial · theme: brand · redesign: full · draw: 4a35ba · job: buy
+ * paper: oklch(94.3% 0.017 76.1) · accent: oklch(50.8% 0.048 127.1) · display: Playfair Display · body: Lato · hero: Poster (/), Banner (/products), Banner (/our-brand), Banner (/the-team), Banner (/blog), Banner (/contact), Banner (/cart), Banner (/terms), Banner (/privacy), Banner (/legal-product-safety) · nav: edge-aligned, the wordmark left, sentence-case links and the cart and account icons right · footer: a mast, the wordmark large over contact, links, payment badges and photo credits · signature: the four oils as a botanical index, each name set at section scale over its aroma
+ * axes: light/high-contrast-serif/chromatic-green · posture: restrained · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: S, the copy is the owner's and general; carried specificity in the four named oils and the lavender field instead of new claims */
+/* Hallmark · hero-review: fix · 5 findings · 3 resolved (oils on the first screen, a larger head, a larger wordmark) · 2 to the owner (the stand-in field photo and the general headline need MOYA's own material) */
+/* Hallmark · waive 44c · Banner posture on /blog and /terms, first section above the fold by design · the blog list and the legal text are the reason to come, so they start on the first screen */
+/* Hallmark · waive 59 · Long Document shape on /terms, parted by hairlines · the numbered terms sections read as one continuous contract, not as page sections */
+/* Hallmark · waive 77 · /blog posts band holds the empty state locally, /terms sections are legal text · without the database the blog shows one line; the terms text may not be widened past its measure */
+/* Hallmark · waive 78 · Long Document shape on /terms, heads are inline section titles · legal section titles at item size keep the contract scannable */
+/* Hallmark · waive 79 · Banner opener on /terms with the contents list and intro below it · the space under the terms heading is the contents column starting, not a dead band */
+/* Hallmark · finish-review: subagent · 8 findings · 5 resolved (mission label, shop button restored, hero list hover, wordmark well, footer wordmark) · 3 to the owner (plant photos for the index, packaging photo, team portraits) · gap: the botanical index is type until MOYA's own plant photos exist */
+/* Hallmark · dropped the label "Our mission" over the mission statement on /our-brand · 54 named it; the statement is now the heading */
+/* Hallmark · dismissed kept · the hidden t field on /contact is still there; its value is the render timestamp, so it differs on every load */
+/* Hallmark · dismissed 49 · every flagged label is a .btn, which sets white-space: nowrap */
+/* Hallmark · dismissed F1 · the straight quotes on /products/[slug] sit in a code comment, not in prose */
+/* Hallmark · reworded "Blog" to "The MOYA blog" · 54 named the eyebrow above it; the label became the heading */
+/* Hallmark · reworded "Discover MOYA, explore our products and follow our journey." to a lead line under "Stay connected" · 54 named the eyebrow; the label became the heading */
+/* Hallmark · dropped "Discover our collection" over the four oils, the eyebrows "Shop"/"Our products", "Meet our brand", "Meet the team", "Our philosophy", "Terms & Conditions", "Privacy Policy", "Legal & Product Safety" · 54 and 67 name them; each heading already says it */
 @import 'tailwindcss';
+@import './tokens.css';
+@import './base.css' layer(base);
 
 /*
- * Brand colors. Contrast on the cream background (WCAG AA needs 4.5:1 for normal text, 3:1 for large):
+ * The brand's own colour names, kept as aliases of the roles in tokens.css so every page and component that
+ * already uses them (bg-cream, text-sage-dark, border-sand…) keeps working. Contrast on cream:
  *   ink 8.99:1 · sage 3.73:1 (headings / large text only) · sage-dark 4.82:1 (links) · sand 1.75:1 (never for text)
  *   white on sage-dark 5.7:1 (buttons) · ink on sand 5.15:1 (hover backgrounds)
  */
-@theme {
-  --color-cream: #f3ebe0; /* page background */
-  --color-ink: #403e3e; /* body text */
-  --color-sage: #6f7d5c; /* headings */
-  --color-sage-dark: #5e6b4d; /* links and buttons: the readable version of sage for small text */
-  --color-sand: #c1b2a4; /* dividers, hover states */
-}
-
-/* Fonts are loaded by Astro (see `fonts` in astro.config.mjs and <Font> in BaseLayout). */
 @theme inline {
-  --font-serif: var(--font-playfair); /* headings */
-  --font-sans: var(--font-lato); /* body text */
+  --color-cream: var(--color-paper);
+  --color-sage: var(--color-heading);
+  --color-sage-dark: var(--color-accent);
+  --color-sand: var(--color-rule);
+  --font-serif: var(--font-display);
+  --font-sans: var(--font-body);
 }
 
 @layer base {
   html {
-    @apply bg-cream text-ink antialiased;
+    @apply bg-paper text-ink antialiased;
   }
   /* Tailwind 4 leaves buttons with the default arrow cursor: show the hand on every clickable button. */
   button:not(:disabled),
@@ -32,19 +48,147 @@
   h2,
   h3,
   h4 {
-    @apply font-serif text-sage;
+    font-family: var(--font-display);
+    color: var(--color-heading);
+    overflow-wrap: break-word;
+    min-width: 0;
+    text-wrap: balance;
   }
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-sage-dark;
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
   }
 }
 
 @layer components {
-  /* Links inside running text: underlined so they don't rely on color alone. */
-  .link {
-    @apply text-sage-dark underline decoration-sand decoration-2 underline-offset-4 transition-colors hover:decoration-sage-dark;
+  /* The page's one container: 1312px of content at 1440, gutters growing past it. */
+  .wrap {
+    width: 100%;
+    max-width: var(--container);
+    margin-inline: auto;
+    padding-inline: var(--gutter);
   }
+
+  /* Links inside running text: underlined so they don't rely on colour alone. */
+  .link {
+    color: var(--color-accent);
+    text-decoration-line: underline;
+    text-decoration-color: var(--color-rule);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+    transition: text-decoration-color var(--dur-short) var(--ease-out);
+  }
+  .link:hover {
+    text-decoration-color: var(--color-accent);
+  }
+  .link:active {
+    color: var(--color-accent-2);
+  }
+
+  /* The one filled control: a sage-dark pill, all eight states. */
   .btn {
-    @apply inline-flex items-center justify-center rounded-full bg-sage-dark px-6 py-3 font-semibold text-white transition-colors hover:bg-sand hover:text-ink;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-xs);
+    min-height: 48px;
+    padding: 0 var(--space-lg);
+    border: 1px solid var(--color-accent);
+    border-radius: var(--radius-pill);
+    background: var(--color-accent);
+    color: var(--color-accent-ink);
+    font-family: var(--font-body);
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    text-decoration: none;
+    transition:
+      background-color var(--dur-short) var(--ease-out),
+      color var(--dur-short) var(--ease-out),
+      border-color var(--dur-short) var(--ease-out),
+      transform var(--dur-micro) var(--ease-out);
+  }
+  .btn:hover {
+    background: var(--color-rule);
+    border-color: var(--color-rule);
+    color: var(--color-ink);
+  }
+  .btn:active {
+    transform: translateY(1px);
+  }
+  .btn:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  .btn:disabled,
+  .btn[aria-disabled='true'] {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+    color: var(--color-accent-ink);
+  }
+  .btn[aria-busy='true'] {
+    cursor: progress;
+  }
+  /* The quiet one: outlined, same height and radius. */
+  .btn--quiet {
+    background: transparent;
+    color: var(--color-ink);
+    border-color: var(--color-ink-2);
+  }
+  .btn--quiet:hover {
+    background: var(--color-paper-3);
+    border-color: var(--color-ink-2);
+  }
+  /* On the sage band: cream outline that fills on hover. */
+  .btn--on-accent {
+    background: transparent;
+    color: var(--color-accent-ink);
+    border-color: var(--color-accent-ink);
+  }
+  .btn--on-accent:hover {
+    background: var(--color-accent-ink);
+    border-color: var(--color-accent-ink);
+    color: var(--color-ink);
+  }
+  .btn--on-accent:focus-visible {
+    outline-color: var(--color-accent-ink);
+  }
+
+  /* A photograph in a slot: the theme's radius and an inset keyline, never a border and a shadow. */
+  .photo {
+    margin: 0;
+    border-radius: var(--radius-card);
+  }
+  .photo > img {
+    outline: 1px solid color-mix(in oklab, var(--color-ink) 8%, transparent);
+    outline-offset: -1px;
+  }
+  .caption {
+    margin-top: var(--space-sm);
+    font-size: var(--text-sm);
+    color: var(--color-ink-2);
+  }
+
+  /* Prose pages (legal, blog posts): a readable measure and leading. */
+  .prose-moya {
+    font-size: var(--text-md);
+    line-height: 1.7;
+  }
+  .prose-moya > * + * {
+    margin-top: var(--space-md);
+  }
+  .prose-moya p,
+  .prose-moya li {
+    max-width: 68ch;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .link {
+    transition: none;
   }
 }

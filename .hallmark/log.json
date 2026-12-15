@@ -1,0 +1,38 @@
+[
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "site",
+  "shape": "Marquee Hero",
+  "theme": "brand",
+  "axes": "light/high-contrast-serif/chromatic-green",
+  "hero": "Poster",
+  "nav": "edge-aligned",
+  "footer": "mast",
+  "imagery": "photographs, library 2, natural · product photos from the database",
+  "photos": [
+   "Hitchin_lavender_fields.jpg",
+   "Taking_rosemary_oil_from_a_bottle.jpg"
+  ],
+  "entry": "none",
+  "fingerprint": "poster/split/rows-index/statement/band",
+  "sections": [
+   "Poster hero",
+   "Split (intro + photo)",
+   "Rows (the four oils)",
+   "Statement (philosophy)",
+   "Band (stay connected)"
+  ],
+  "signature": "the four oils as a botanical index",
+  "waived": [
+   "44c",
+   "59",
+   "77",
+   "78",
+   "79"
+  ],
+  "prompt": "redesign the Moya essential-oils shop",
+  "draw": "4a35ba",
+  "date": "2026-12-15"
+ }
+]

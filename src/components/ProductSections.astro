@@ -24,21 +24,21 @@ const sections = [
 
 {
   sections.length > 0 && (
-    <div class="mt-10 divide-y divide-sand border-y border-sand" data-product-sections>
+    <div class="mt-12 divide-y divide-rule border-y border-rule" data-product-sections>
       {sections.map((section) => (
         <details class="group" data-product-section>
           <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-4 md:cursor-default md:pb-2 [&::-webkit-details-marker]:hidden">
-            <h2 class="text-2xl">{section.label}</h2>
+            <h2 class="max-w-none text-title">{section.label}</h2>
             <svg viewBox="0 0 24 24" class="size-5 shrink-0 transition-transform group-open:rotate-180 md:hidden" aria-hidden="true">
               <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
           </summary>
           <div class="pb-6 leading-relaxed">
             {section.key === 'details' ? (
-              <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
+              <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2">
                 {details.map((f) => (
                   <>
-                    <dt class="font-bold">{f.label}</dt>
+                    <dt class="text-ink-2">{f.label}</dt>
                     <dd class={f.key === 'botanical_name' ? 'italic' : undefined}>{info[f.key]}</dd>
                   </>
                 ))}
@@ -47,7 +47,7 @@ const sections = [
               <ul class="space-y-2">
                 {benefits.map((b) => (
                   <li class="flex gap-3">
-                    <svg viewBox="0 0 24 24" class="mt-1 size-4 shrink-0 text-sage-dark" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" class="mt-1 size-4 shrink-0 text-accent" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <path d="M5 12.5l4.5 4.5L19 7.5" />
                     </svg>
                     <span>{b}</span>
@@ -61,10 +61,9 @@ const sections = [
                 ))}
               </div>
             ) : (
-              <ul class="space-y-3">
+              <ul class="list-disc space-y-3 pl-5 marker:text-accent">
                 {usage.map((u) => (
-                  <li class="flex gap-3">
-                    <span class="mt-2.5 size-1.5 shrink-0 rounded-full bg-sage-dark" aria-hidden="true" />
+                  <li>
                     <p>
                       {u.title && <strong>{u.title}: </strong>}
                       {u.text}

@@ -49,7 +49,9 @@ src/pages/                index (placeholder), contact, account/*, auth/confirm,
 
 ## Design
 
-**Colors** (`global.css`, as Tailwind colors). Contrast was checked against WCAG AA; keep to these roles:
+The public pages follow the locked system in **`design.md`** (a Hallmark redesign, December 2026): read it before changing a public page. The tokens live in `src/styles/tokens.css` (Tailwind 4 `@theme static`: `bg-paper`, `text-heading`, `text-accent`, `text-display`, `text-section`, `rounded-card`…); `src/styles/base.css` holds the base element rules; `global.css` starts with the Hallmark stamp (keep it as the first lines) and maps the old names below onto the new roles, so `bg-cream`, `text-sage-dark`, `border-sand` keep working on the account, checkout and admin screens. Public pages use the `.wrap` container (not `max-w-6xl`), sentence-case labels (never `uppercase`/`tracking-*` on small text) and no small label above headings. Library stand-in photos sit in `data-slot` figures and are credited through `<BaseLayout credits={[...]}>` (footer).
+
+**Colors** (`tokens.css` roles, with the old Tailwind names as aliases in `global.css`). Contrast was checked against WCAG AA; keep to these roles:
 
 | Token | Hex | Use |
 |---|---|---|

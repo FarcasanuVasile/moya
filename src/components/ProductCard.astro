@@ -20,7 +20,7 @@ const max = maxQuantity(product.stock);
 ---
 
 <li class="group relative flex flex-col">
-  <div class="aspect-square overflow-hidden rounded-2xl bg-white/50">
+  <div class="photo aspect-[4/5] overflow-hidden bg-paper-3">
     {
       img ? (
         <Image
@@ -31,36 +31,36 @@ const max = maxQuantity(product.stock);
           widths={[300, 600, 900]}
           sizes="(min-width: 72rem) 270px, (min-width: 64rem) 23vw, (min-width: 48rem) 30vw, 46vw"
           loading={eager ? 'eager' : 'lazy'}
-          class="size-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none"
+          class="size-full object-cover"
         />
       ) : (
-        <div class="flex size-full items-center justify-center p-4 text-center font-serif text-lg text-sage" aria-hidden="true">
+        <div class="flex size-full items-center justify-center p-4 text-center font-display text-title text-heading" aria-hidden="true">
           {product.name}
         </div>
       )
     }
   </div>
-  <h2 class="mt-4 font-serif text-xl leading-snug">
+  <h2 class="mt-5 max-w-none font-display text-title leading-snug">
     <!-- The link covers the whole card (::after), so the photo is clickable too. -->
-    <a href={href} class="text-ink after:absolute after:inset-0 group-hover:text-sage-dark">{product.name}</a>
+    <a href={href} class="text-ink transition-colors after:absolute after:inset-0 group-hover:text-accent">{product.name}</a>
   </h2>
   {
     shopEnabled && (
       <>
-        <p class="mt-2 flex items-center justify-between gap-2">
-          <span class="text-lg font-bold">{formatPrice(product.price_cents)}</span>
-          {product.size && <span class="text-sm">{product.size}</span>}
+        <p class="mt-2 flex items-baseline justify-between gap-2 border-t border-rule pt-2">
+          <span class="text-lg font-bold tabular-nums">{formatPrice(product.price_cents)}</span>
+          {product.size && <span class="text-sm text-ink-2">{product.size}</span>}
         </p>
         <div class="mt-auto pt-4">
           {max === 0 ? (
-            <p class="rounded-full border-2 border-ink/20 py-2 text-center text-sm font-bold text-red-800">Out of stock</p>
+            <p class="flex min-h-12 items-center justify-center rounded-full border border-rule text-sm font-bold text-error">Out of stock</p>
           ) : (
             <form method="post" action="/cart/add" data-ajax-cart="add" class="relative z-10">
               <input type="hidden" name="product_id" value={product.id} />
               <input type="hidden" name="back" value="/products" />
               <button
                 type="submit"
-                class="w-full rounded-full border-2 border-sage-dark bg-sage-dark py-2 text-sm font-bold text-white transition-colors hover:border-sand hover:bg-sand hover:text-ink"
+                class="btn w-full"
               >
                 Add to cart<span class="sr-only">: {product.name}</span>
               </button>
