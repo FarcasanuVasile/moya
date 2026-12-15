@@ -55,6 +55,8 @@ const num = (s: string | undefined) => (s && Number.isFinite(Number(s)) ? Number
  * it never slows down or breaks the page.
  */
 export function logPageView(context: APIContext, response: Response, userId: string | null) {
+  // Only on the deployed site: views on the dev server (localhost) aren't logged.
+  if (import.meta.env.DEV) return;
   const { request, url } = context;
   if (request.method !== 'GET' || SKIP.test(url.pathname)) return;
   if (!(response.headers.get('content-type') ?? '').startsWith('text/html')) return;
