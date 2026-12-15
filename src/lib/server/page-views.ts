@@ -71,13 +71,15 @@ export function logPageView(context: APIContext, response: Response, userId: str
       ip = undefined;
     }
   }
-  const geo = geolocation(request);
   const ua = request.headers.get('user-agent');
+  // Bots (crawlers, link previews, deploy screenshots) and requests without a user agent aren't logged.
+  if (!ua || BOT.test(ua)) return;
   const visitor = ip
     ? createHash('sha256').update(`${getSecret('IP_HASH_SALT') ?? ''}:${ip}`).digest('hex').slice(0, 32)
     : null;
+  const geo = geolocation(request);
   const city = geo.city ? decodeURIComponent(geo.city) : null;
-  const agent = parseUserAgent(ua ?? '', request.headers);
+  const agent = parseUserAgent(ua, request.headers);
 
   const insert = getPool()
     .query(
@@ -95,7 +97,7 @@ export function logPageView(context: APIContext, response: Response, userId: str
         response.status,
         cut(request.headers.get('referer'), 500),
         cut(ua, 500),
-        BOT.test(ua ?? '') || !ua,
+        false,
         userId,
         visitor,
         cut(geo.country, 2),
@@ -107,7 +109,7 @@ export function logPageView(context: APIContext, response: Response, userId: str
         agent.browser,
         agent.browserVersion,
         agent.os,
-        ua ? agent.device : 'bot',
+        agent.device,
       ],
     )
     .catch((err) => console.error('[page-views] logging failed', err));
