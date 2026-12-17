@@ -109,7 +109,13 @@ const radio = 'mt-1 size-4 shrink-0 accent-sage-dark';
   <section class="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-20">
     <h1 class="text-4xl md:text-5xl">Checkout</h1>
 
-    {error && <div class="mt-8"><FormMessage>{error}</FormMessage></div>}
+    {
+      error && (
+        <div class="mt-8" data-checkout-error={errorKey}>
+          <FormMessage>{error}</FormMessage>
+        </div>
+      )
+    }
     {
       cart.adjusted.length > 0 && (
         <div class="mt-8">
@@ -323,6 +329,14 @@ const radio = 'mt-1 size-4 shrink-0 accent-sage-dark';
         const current = document.querySelector('[data-checkout-addresses]');
         if (!fresh || !current) throw new Error('No address list');
         current.replaceWith(fresh);
+        // "Please choose a delivery address" no longer applies: drop it, and from the address bar too, so a
+        // refresh doesn't bring it back. The address bar takes the new address, as the server's redirect did.
+        document.querySelector('[data-checkout-error="address"]')?.remove();
+        const here = new URL(location.href);
+        if (here.searchParams.get('error') === 'address') here.searchParams.delete('error');
+        const saved = new URL(res.url).searchParams.get('address');
+        if (saved) here.searchParams.set('address', saved);
+        history.replaceState(history.state, '', here);
         dialog.close();
         fresh.querySelector<HTMLInputElement>('input[name=address]:checked')?.focus();
         showToast({ text: 'Address added.', ok: true });
