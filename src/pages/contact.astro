@@ -47,34 +47,35 @@ const shownAt = Date.now();
   title="Contact"
   description="Questions about our essential oils or an order? Send Moya a message, or find us on Instagram."
 >
-  <section class="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24">
-    <header class="max-w-2xl">
-      <h1 class="text-4xl md:text-5xl">Get in touch</h1>
-      <p class="mt-4 text-lg leading-relaxed">
-        Have a question about our oils, an order, or anything else? Write to us and we’ll answer as soon as we can.
-      </p>
-    </header>
+  <!-- Form: the head block and the contact facts on the left (columns 1 to 5), the fields on the right (7 to 12). On phones the form follows the head, then the facts. -->
+  <section class="pt-20 pb-24 md:pt-28 md:pb-28">
+    <div class="wrap grid gap-16 lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:gap-y-16">
+      <div class="lg:col-span-5 lg:row-start-1">
+        <h1 class="text-display leading-[1.02]">Get in touch</h1>
+        <p class="mt-6 max-w-[44ch] text-lead leading-relaxed text-ink">
+          Have a question about our oils, an order, or anything else? Write to us and we’ll answer as soon as we can.
+        </p>
+      </div>
 
-    <div class="mt-12 grid gap-12 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-16">
-      <div>
+      <div class="lg:col-span-6 lg:col-start-7 lg:row-span-2 lg:row-start-1 lg:border-l lg:border-rule lg:pl-12">
         {
           sent ? (
-            <div role="status" class="rounded-2xl border border-sand bg-white/50 p-8 md:p-10">
-              <h2 class="text-2xl">Thank you for your message!</h2>
-              <p class="mt-3 leading-relaxed">
+            <div role="status" class="rounded-card bg-paper-2 p-8 md:p-12">
+              <h2 class="text-section leading-[1.05]">Thank you for your message!</h2>
+              <p class="mt-5 max-w-[52ch] text-lg leading-relaxed">
                 It’s on its way to us, and we’ll get back to you by email as soon as we can. Usually within a day or
                 two.
               </p>
-              <p class="mt-6">
+              <p class="mt-8">
                 <a href="/" class="link">
                   Back to the homepage
                 </a>
               </p>
             </div>
           ) : (
-            <form method="post" action="/contact" class="space-y-6" novalidate>
+            <form method="post" action="/contact" class="space-y-7" novalidate>
               {formError && (
-                <p role="alert" class="rounded-lg border border-red-800 bg-white/50 p-4 text-red-800">
+                <p role="alert" class="rounded-card border border-error bg-paper-2 p-4 text-error">
                   {formError}
                 </p>
               )}
@@ -130,13 +131,13 @@ const shownAt = Date.now();
         }
       </div>
 
-      <aside aria-labelledby="other-ways" class="lg:border-l lg:border-sand lg:pl-12">
-        <h2 id="other-ways" class="text-2xl">Other ways to reach us</h2>
-        <ul class="mt-6 space-y-6">
-          <li>
-            <a href={site.instagram.url} target="_blank" rel="noopener" class="group flex items-start gap-4">
+      <aside aria-labelledby="other-ways" class="lg:col-span-5 lg:row-start-2 lg:self-start">
+        <h2 id="other-ways" class="text-[clamp(1.5rem,0.75vw+1.125rem,1.875rem)] leading-snug">Other ways to reach us</h2>
+        <ul class="mt-6 border-t border-rule">
+          <li class="border-b border-rule">
+            <a href={site.instagram.url} target="_blank" rel="noopener" class="group flex items-center gap-4 py-5">
               <span
-                class="flex size-11 shrink-0 items-center justify-center rounded-full border border-sand text-sage-dark transition-colors group-hover:bg-sand group-hover:text-ink"
+                class="flex size-11 shrink-0 items-center justify-center rounded-full border border-rule text-accent transition-colors group-hover:bg-rule group-hover:text-ink"
               >
                 <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
                   <rect x="3" y="3" width="18" height="18" rx="5"></rect>
@@ -145,18 +146,18 @@ const shownAt = Date.now();
                 </svg>
               </span>
               <span>
-                <span class="block text-sm uppercase tracking-widest">Instagram</span>
-                <span class="text-sage-dark underline decoration-sand decoration-2 underline-offset-4 group-hover:decoration-sage-dark">
+                <span class="block text-sm text-ink-2">Instagram</span>
+                <span class="text-accent underline decoration-rule decoration-2 underline-offset-4 transition-colors group-hover:decoration-accent">
                   @{site.instagram.handle}
                 </span>
                 <span class="sr-only">(opens in a new tab)</span>
               </span>
             </a>
           </li>
-          <li>
-            <a href={`mailto:${site.email}`} class="group flex items-start gap-4">
+          <li class="border-b border-rule">
+            <a href={`mailto:${site.email}`} class="group flex items-center gap-4 py-5">
               <span
-                class="flex size-11 shrink-0 items-center justify-center rounded-full border border-sand text-sage-dark transition-colors group-hover:bg-sand group-hover:text-ink"
+                class="flex size-11 shrink-0 items-center justify-center rounded-full border border-rule text-accent transition-colors group-hover:bg-rule group-hover:text-ink"
               >
                 <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true">
                   <rect x="3" y="5" width="18" height="14" rx="2"></rect>
@@ -164,8 +165,8 @@ const shownAt = Date.now();
                 </svg>
               </span>
               <span class="min-w-0">
-                <span class="block text-sm uppercase tracking-widest">Email</span>
-                <span class="break-all text-sage-dark underline decoration-sand decoration-2 underline-offset-4 group-hover:decoration-sage-dark">
+                <span class="block text-sm text-ink-2">Email</span>
+                <span class="break-all text-accent underline decoration-rule decoration-2 underline-offset-4 transition-colors group-hover:decoration-accent">
                   {site.email}
                 </span>
               </span>
