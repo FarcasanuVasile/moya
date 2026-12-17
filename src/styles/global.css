@@ -1,4 +1,7 @@
 @import 'tailwindcss';
+/* Design tokens by role (bg-paper, text-accent, text-display, rounded-card…). Imported before the @theme below,
+ * so the brand's exact colours there still win. */
+@import './tokens.css';
 
 /*
  * Brand colors. Contrast on the cream background (WCAG AA needs 4.5:1 for normal text, 3:1 for large):
@@ -40,6 +43,14 @@
 }
 
 @layer components {
+  /* The page container for redesigned public pages: max 1440px, gutters from tokens.css. */
+  .wrap {
+    width: 100%;
+    max-width: var(--container);
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
+
   /* Links inside running text: underlined so they don't rely on color alone. */
   .link {
     @apply text-sage-dark underline decoration-sand decoration-2 underline-offset-4 transition-colors hover:decoration-sage-dark;
