@@ -1,0 +1,17 @@
+---
+// A return's status as a small badge, like OrderStatus. Declined is gray, everything else sage-dark.
+import { RETURN_STATUS_LABELS, type ReturnStatus } from '../lib/returns';
+interface Props {
+  status: ReturnStatus;
+}
+const { status } = Astro.props;
+---
+
+<span
+  class:list={[
+    'inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap',
+    status === 'declined' ? 'border-ink/65 text-ink' : 'border-sage-dark text-sage-dark',
+  ]}
+>
+  {RETURN_STATUS_LABELS[status]}
+</span>

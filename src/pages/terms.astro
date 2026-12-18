@@ -3,7 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { site } from '../config/site';
 
 // Last time the text below changed: update it with every change.
-const UPDATED = '14 December 2026';
+const UPDATED = '18 December 2026';
 
 // Sections below the intro. Each has paragraphs and/or a list; `items` entries may start with a bold label.
 type Section = { id: string; title: string; paragraphs?: string[]; items?: { label?: string; text: string }[]; after?: string[] };
@@ -62,7 +62,7 @@ const SECTIONS: Section[] = [
     title: '6. Your right to cancel (14 days)',
     paragraphs: [
       'You may cancel your purchase without giving a reason within 14 days after you, or someone you named, received the products.',
-      'To cancel, email us at ' + site.email + ' with your name, order number and the products you want to return, or use the model form below. Then send the products back within 14 days after telling us. The cost of returning the products is yours.',
+      'To cancel, request a return under Returns in your account, email us at ' + site.email + ' with your name, order number and the products you want to return, or use the model form below. Then send the products back within 14 days after telling us. The cost of returning the products is yours.',
       'We refund the purchase price and the standard delivery cost within 14 days after receiving your cancellation, using the same payment method you used, unless we agree otherwise. We may wait with the refund until we have received the products back or you have shown that you sent them.',
       'Handle the products only as you would in a shop. If a product is worth less because you used it more than was needed to judge it, we may deduct that loss from the refund.',
     ],

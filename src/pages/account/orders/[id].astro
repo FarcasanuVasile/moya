@@ -32,5 +32,12 @@ const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', y
       )
     }
     <div class="mt-8"><OrderDetails order={order} /></div>
+    {
+      (order.status === 'shipped' || order.status === 'completed') && (
+        <p class="mt-8 border-t border-sand pt-6">
+          Want to send something back? <a href="/account/returns/new" class="link">Return products</a>
+        </p>
+      )
+    }
   </div>
 </AccountLayout>
