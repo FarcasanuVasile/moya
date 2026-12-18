@@ -1,0 +1,174 @@
+---
+import AccountLayout from '../../../layouts/AccountLayout.astro';
+import FormField from '../../../components/FormField.astro';
+import FormMessage from '../../../components/FormMessage.astro';
+import { orderNumber } from '../../../lib/orders';
+import {
+  checkReturnForm,
+  isReturnReason,
+  NOTE_MAX,
+  readReturnForm,
+  RETURN_REASONS,
+  type ReturnFormErrors,
+  type ReturnFormValues,
+} from '../../../lib/returns';
+import { createReturns, getReturnableItems, type ReturnableItem } from '../../../lib/server/returns';
+
+// New return: the products of the customer's shipped or delivered orders that haven't been returned yet. Choosing
+// products from several orders makes one return per order.
+const user = await Astro.locals.getUser();
+if (!user) return Astro.redirect('/account/login?next=/account/returns/new');
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+
+let values: ReturnFormValues = { picks: [], reason: '', note: '' };
+let errors: ReturnFormErrors = {};
+let formError = '';
+
+if (Astro.request.method === 'POST') {
+  values = readReturnForm(await Astro.request.formData());
+  errors = checkReturnForm(values);
+  if (Object.keys(errors).length === 0 && isReturnReason(values.reason)) {
+    try {
+      const result = await createReturns({ userId: user.id, picks: values.picks, reason: values.reason, note: values.note });
+      if (result.ok) return Astro.redirect(`/account/returns?sent=${result.ids.length}`, 303);
+      formError = 'Some of these products can’t be returned any more (they may already be in a return). Please check the list again.';
+    } catch (err) {
+      console.error('[account] return failed', err);
+      formError = 'Sorry, your return couldn’t be sent. Please try again.';
+    }
+  }
+}
+
+let items: ReturnableItem[] = [];
+let loadError = false;
+try {
+  items = await getReturnableItems(user.id);
+} catch (err) {
+  console.error('[account] returnable items failed to load', err);
+  loadError = true;
+}
+// No products left to return (and nothing to show an error for): back to the list.
+if (!loadError && items.length === 0 && !formError) return Astro.redirect('/account/returns');
+
+const orders = [...new Map(items.map((i) => [i.orderId, { id: i.orderId, date: i.orderDate }])).values()].map((o) => ({
+  ...o,
+  items: items.filter((i) => i.orderId === o.id),
+}));
+const picked = (id: number) => values.picks.find((p) => p.orderItemId === id);
+const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Amsterdam' });
+const selectClass =
+  'rounded-lg border border-ink/65 bg-white/50 px-3 py-2 text-base text-ink transition-colors hover:border-sage-dark focus:border-sage-dark focus:bg-white/80 focus:outline-none focus-visible:outline-2';
+---
+
+<AccountLayout user={user} current="returns" title="New return">
+  <div class="rounded-2xl border border-sand bg-white/50 p-8">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <h2 class="text-2xl">New return</h2>
+      <a href="/account/returns" class="link">← All returns</a>
+    </div>
+    <p class="mt-4 max-w-prose">
+      Choose the products you want to send back. Opened bottles can only be returned if they arrived damaged or you
+      received the wrong product (see our <a href="/terms#withdrawal" class="link">Terms &amp; Conditions</a>).
+    </p>
+
+    {formError && <div class="mt-6"><FormMessage>{formError}</FormMessage></div>}
+    {loadError && <div class="mt-6"><FormMessage>Sorry, your orders couldn’t be loaded. Please try again.</FormMessage></div>}
+
+    {
+      orders.length > 0 && (
+        <form method="post" class="mt-8 space-y-8" novalidate>
+          <fieldset aria-describedby={errors.items ? 'items-error' : undefined}>
+            <legend class="font-bold">Products</legend>
+            {errors.items && (
+              <p id="items-error" class="mt-2 text-sm text-red-800">
+                {errors.items}
+              </p>
+            )}
+            <div class="mt-4 space-y-6">
+              {orders.map((o) => (
+                <div>
+                  <p class="text-sm">
+                    <a href={`/account/orders/${o.id}`} class="link">
+                      Order {orderNumber(o.id)}
+                    </a>
+                    , {date.format(o.date)}
+                  </p>
+                  <ul class="mt-2 divide-y divide-sand border-y border-sand">
+                    {o.items.map((i) => (
+                      <li class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3">
+                        <label class="flex min-w-0 cursor-pointer items-start gap-3">
+                          <input
+                            type="checkbox"
+                            name="item"
+                            value={i.orderItemId}
+                            checked={Boolean(picked(i.orderItemId))}
+                            class="mt-1 size-4 shrink-0 accent-sage-dark"
+                          />
+                          <span class="min-w-0 break-words">
+                            {i.name}
+                            {i.available < i.quantity && (
+                              <span class="block text-sm">
+                                {i.available} of {i.quantity} left to return
+                              </span>
+                            )}
+                          </span>
+                        </label>
+                        {i.available > 1 && (
+                          <label class="flex items-center gap-2 text-sm">
+                            How many
+                            <select name={`qty-${i.orderItemId}`} class={selectClass}>
+                              {Array.from({ length: i.available }, (_, n) => n + 1).map((n) => (
+                                <option value={n} selected={(picked(i.orderItemId)?.quantity ?? i.available) === n}>
+                                  {n}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset aria-describedby={errors.reason ? 'reason-error' : undefined}>
+            <legend class="font-bold">Reason</legend>
+            {errors.reason && (
+              <p id="reason-error" class="mt-2 text-sm text-red-800">
+                {errors.reason}
+              </p>
+            )}
+            <div class="mt-3 space-y-2">
+              {Object.entries(RETURN_REASONS).map(([key, label]) => (
+                <label class="flex cursor-pointer items-start gap-3">
+                  <input
+                    type="radio"
+                    name="reason"
+                    value={key}
+                    checked={values.reason === key}
+                    class="mt-1 size-4 shrink-0 accent-sage-dark"
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <FormField
+            label={values.reason === 'other' ? 'Tell us more' : 'Tell us more (optional)'}
+            name="note"
+            multiline
+            rows="4"
+            maxlength={NOTE_MAX}
+            value={values.note}
+            error={errors.note}
+          />
+
+          <button type="submit" class="btn">Send return request</button>
+        </form>
+      )
+    }
+  </div>
+</AccountLayout>

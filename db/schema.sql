@@ -362,3 +362,39 @@ alter table page_views add column if not exists visitor_type    text;
 create index if not exists page_views_visitor on page_views (visitor, created_at);
 create index if not exists page_views_user on page_views (user_id, created_at) where user_id is not null;
 alter table page_views enable row level security;
+
+-- Returns: customers ask to send back products from a shipped or delivered order (Account → Returns); the admin
+-- approves or declines, then marks them received and refunded (Admin → Returns). One return belongs to one order.
+create table if not exists returns (
+  id         bigint generated always as identity primary key,
+  order_id   bigint      not null references orders (id) on delete cascade,
+  user_id    uuid        references auth.users (id) on delete set null,
+  status     text        not null default 'requested'
+             check (status in ('requested', 'approved', 'received', 'refunded', 'declined')),
+  reason     text        not null check (reason in ('changed-mind', 'damaged', 'wrong-item', 'other')),
+  note       text        not null default '' check (char_length(note) <= 1000),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists returns_user on returns (user_id, created_at desc);
+create index if not exists returns_order on returns (order_id);
+create index if not exists returns_created on returns (created_at desc);
+alter table returns enable row level security;
+
+create table if not exists return_items (
+  id            bigint  generated always as identity primary key,
+  return_id     bigint  not null references returns (id) on delete cascade,
+  order_item_id bigint  not null references order_items (id) on delete cascade,
+  quantity      integer not null check (quantity between 1 and 99),
+  unique (return_id, order_item_id)
+);
+create index if not exists return_items_order_item on return_items (order_item_id);
+alter table return_items enable row level security;
+-- Refunds: "Accept return" refunds online payments through Stripe at once (status refunded); pay-on-delivery
+-- returns wait as approved ("Accepted") until the admin has sent a bank transfer. 'received' is no longer used.
+alter table returns add column if not exists refund_cents integer check (refund_cents >= 0);
+alter table returns add column if not exists refund_includes_delivery boolean not null default false;
+alter table returns add column if not exists stripe_refund_id text unique;
+alter table returns add column if not exists refunded_at timestamptz;
+alter table returns drop constraint if exists returns_status_check;
+alter table returns add constraint returns_status_check check (status in ('requested', 'approved', 'refunded', 'declined'));

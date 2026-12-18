@@ -1,17 +1,24 @@
 ---
-// An order's status as a small badge. Cancelled is gray, everything else sage-dark.
-import { STATUS_LABELS, type OrderStatus } from '../lib/orders';
+// An order's status as a small badge. Cancelled is gray, everything else sage-dark. Pass the order's refunded and
+// total amounts to add a "Refunded" / "Partly refunded" badge after it when returns gave money back.
+import { refundState, STATUS_LABELS, type OrderStatus } from '../lib/orders';
 interface Props {
   status: OrderStatus;
+  refundedCents?: number;
+  totalCents?: number;
 }
-const { status } = Astro.props;
+const { status, refundedCents = 0, totalCents = 0 } = Astro.props;
+const refund = refundState({ refundedCents, totalCents });
+const badge = 'inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap';
 ---
 
-<span
-  class:list={[
-    'inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap',
-    status === 'cancelled' ? 'border-ink/65 text-ink' : 'border-sage-dark text-sage-dark',
-  ]}
->
-  {STATUS_LABELS[status]}
+<span class="inline-flex flex-wrap items-center gap-2">
+  <span class:list={[badge, status === 'cancelled' ? 'border-ink/65 text-ink' : 'border-sage-dark text-sage-dark']}>
+    {STATUS_LABELS[status]}
+  </span>
+  {
+    refund && (
+      <span class:list={[badge, 'border-ink/65 text-ink']}>{refund === 'refunded' ? 'Refunded' : 'Partly refunded'}</span>
+    )
+  }
 </span>

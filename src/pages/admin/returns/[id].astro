@@ -1,0 +1,173 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import FormMessage from '../../../components/FormMessage.astro';
+import ReturnStatus from '../../../components/ReturnStatus.astro';
+import { requireAdmin } from '../../../lib/server/admin';
+import { orderNumber, PAYMENT_METHODS } from '../../../lib/orders';
+import { formatPrice } from '../../../lib/products';
+import { RETURN_REASONS, returnNumber } from '../../../lib/returns';
+import { getOrder } from '../../../lib/server/orders';
+import { acceptReturn, declineReturn, getReturn, markReturnRefunded, previewRefund } from '../../../lib/server/returns';
+
+const admin = await requireAdmin(Astro);
+if (admin instanceof Response) return admin;
+
+const id = Astro.params.id!;
+const MESSAGES: Record<string, string> = {
+  refunded: 'Return accepted and refunded through Stripe. The customer sees it within 5 to 10 days.',
+  accepted: 'Return accepted. Send the refund by bank transfer, then mark the return as refunded.',
+  decline: 'Return declined.',
+  'mark-refunded': 'Marked as refunded.',
+  'stripe-failed': 'Stripe couldn’t refund this payment, so nothing has changed. Check the payment in the Stripe dashboard and try again.',
+  'stripe-missing': 'Online payments aren’t set up on this site (Stripe keys missing), so nothing has changed.',
+  failed: 'That change isn’t possible any more (the return may have changed meanwhile). Please check it below.',
+};
+const ERRORS = new Set(['stripe-failed', 'stripe-missing', 'failed']);
+
+if (Astro.request.method === 'POST') {
+  const action = (await Astro.request.formData()).get('intent');
+  let done = 'failed';
+  try {
+    if (action === 'accept') {
+      const result = await acceptReturn(Number(id));
+      done = result.ok ? (result.refunded === 'stripe' || result.amountCents === 0 ? 'refunded' : 'accepted') : result.error === 'changed' ? 'failed' : result.error;
+    } else if (action === 'decline') {
+      if (await declineReturn(Number(id))) done = 'decline';
+    } else if (action === 'mark-refunded') {
+      if (await markReturnRefunded(Number(id))) done = 'mark-refunded';
+    }
+  } catch (err) {
+    console.error('[admin] return update failed', err);
+  }
+  return Astro.redirect(`/admin/returns/${id}?done=${done}`, 303);
+}
+
+const ret = await getReturn(id);
+if (!ret) return Astro.rewrite('/404');
+const order = await getOrder(ret.orderId);
+const plan = ret.status === 'requested' ? await previewRefund(ret.id) : null;
+const doneKey = Astro.url.searchParams.get('done') ?? '';
+const message = MESSAGES[doneKey];
+const date = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Europe/Amsterdam' });
+const value = ret.items.reduce((n, i) => n + i.quantity * i.unitPriceCents, 0);
+const outline =
+  'rounded-full border-2 border-red-800 px-6 py-2.5 font-semibold text-red-800 transition-colors hover:bg-red-800 hover:text-white';
+---
+
+<AdminLayout current="returns" title={`Return ${returnNumber(ret.id)}`}>
+  <a slot="actions" href="/admin/returns" class="link">← All returns</a>
+
+  {
+    message && (
+      <div class="mb-6">
+        <FormMessage kind={ERRORS.has(doneKey) ? 'error' : 'success'}>{message}</FormMessage>
+      </div>
+    )
+  }
+
+  <p class="flex flex-wrap items-center gap-3">
+    <span>Requested on {date.format(ret.createdAt)}</span>
+    <ReturnStatus status={ret.status} />
+  </p>
+
+  <dl class="mt-8 grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-[10rem_minmax(0,1fr)]">
+    <dt class="font-bold">Order</dt>
+    <dd>
+      <a href={`/admin/orders/${ret.orderId}`} class="link">{orderNumber(ret.orderId)}</a>
+      {order && <span> · {PAYMENT_METHODS[order.paymentMethod].label}{order.paymentStatus === 'paid' ? ' (paid)' : ''}</span>}
+    </dd>
+    <dt class="font-bold">Customer</dt>
+    <dd class="break-all">
+      {order?.address.name && <span class="break-normal">{order.address.name} · </span>}
+      <a href={`mailto:${ret.email}?subject=${encodeURIComponent(`Your return ${returnNumber(ret.id)}`)}`} class="link">{ret.email}</a>
+    </dd>
+    <dt class="font-bold">Reason</dt>
+    <dd>{RETURN_REASONS[ret.reason]}</dd>
+    {
+      ret.note && (
+        <>
+          <dt class="font-bold">Customer’s note</dt>
+          <dd class="whitespace-pre-line break-words">{ret.note}</dd>
+        </>
+      )
+    }
+  </dl>
+
+  <h3 class="mt-10 text-xl">Products</h3>
+  <ul class="mt-3 divide-y divide-sand border-y border-sand">
+    {
+      ret.items.map((i) => (
+        <li class="flex flex-wrap justify-between gap-x-6 gap-y-1 py-3">
+          <span class="min-w-0 break-words">
+            {i.quantity} × {i.name}
+          </span>
+          <span>{formatPrice(i.quantity * i.unitPriceCents)}</span>
+        </li>
+      ))
+    }
+  </ul>
+  <p class="mt-3 text-right font-bold">Products’ value {formatPrice(value)}</p>
+
+  {
+    ret.refundCents !== null && (
+      <p class="mt-6">
+        {ret.status === 'refunded' ? 'Refunded' : 'To refund'}: <strong>{formatPrice(ret.refundCents)}</strong>
+        {ret.refundIncludesDelivery && ' (including delivery)'}
+        {ret.status === 'refunded' && ret.refundedAt && <> on {date.format(ret.refundedAt)}</>}
+        {ret.stripeRefundId ? ' through Stripe.' : ' by bank transfer.'}
+      </p>
+    )
+  }
+
+  {
+    ret.status === 'requested' && plan && (
+      <form method="post" class="mt-10 border-t border-sand pt-8" data-return-actions>
+        <p class="max-w-prose">
+          {plan.viaStripe
+            ? `Accepting refunds ${formatPrice(plan.amountCents)}${plan.includesDelivery ? ' (including delivery)' : ''} to the customer’s ${order ? PAYMENT_METHODS[order.paymentMethod].label : 'payment'} straight away. Accept once you’re happy to refund, for example when the products are back.`
+            : `This order wasn’t paid online, so Stripe can’t refund it. After accepting, send ${formatPrice(plan.amountCents)}${plan.includesDelivery ? ' (including delivery)' : ''} by bank transfer and mark the return as refunded.`}
+        </p>
+        <div class="mt-6 flex flex-wrap items-center gap-4">
+          <button
+            type="submit"
+            name="intent"
+            value="accept"
+            data-confirm={plan.viaStripe ? `Accept this return and refund ${formatPrice(plan.amountCents)} now? This can’t be undone.` : undefined}
+            class="btn"
+          >
+            {plan.viaStripe ? `Accept return and refund ${formatPrice(plan.amountCents)}` : 'Accept return'}
+          </button>
+          <button type="submit" name="intent" value="decline" data-confirm="Decline this return?" class={outline}>
+            Decline return
+          </button>
+        </div>
+      </form>
+    )
+  }
+  {
+    ret.status === 'approved' && (
+      <form method="post" class="mt-10 border-t border-sand pt-8" data-return-actions>
+        <button type="submit" name="intent" value="mark-refunded" data-confirm="Have you sent the bank transfer?" class="btn">
+          Mark as refunded
+        </button>
+      </form>
+    )
+  }
+</AdminLayout>
+
+<script>
+  // Confirm before acting; the button is then disabled so a double click can't send the form twice.
+  for (const form of document.querySelectorAll<HTMLFormElement>('[data-return-actions]')) {
+    form.addEventListener('submit', (e) => {
+      const button = e.submitter as HTMLButtonElement | null;
+      const message = button?.dataset.confirm;
+      if (message && !confirm(message)) return e.preventDefault();
+      if (button) {
+        // A disabled button isn't sent with the form, so its value goes in a hidden field.
+        const field = Object.assign(document.createElement('input'), { type: 'hidden', name: button.name, value: button.value });
+        form.append(field);
+        form.querySelectorAll('button').forEach((b) => (b.disabled = true));
+      }
+    });
+  }
+</script>

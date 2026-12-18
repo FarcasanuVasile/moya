@@ -43,7 +43,7 @@ const toShip = orders.filter((o) => o.status === 'processing').length;
                   </span>
                 </span>
                 <span class="flex items-center gap-4">
-                  <OrderStatus status={o.status} />
+                  <OrderStatus status={o.status} refundedCents={o.refundedCents} totalCents={o.totalCents} />
                   <span class="font-bold">{formatPrice(o.totalCents)}</span>
                 </span>
               </a>

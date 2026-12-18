@@ -6,6 +6,7 @@ import BaseLayout from './BaseLayout.astro';
 import SideNav from '../components/SideNav.astro';
 import { ADMIN_TABS, type AdminTab } from '../config/admin';
 import { countUnreadMessages } from '../lib/server/contact-messages';
+import { countRequestedReturns } from '../lib/server/returns';
 
 interface Props {
   /** The section this page belongs to (highlighted for screen readers in the menu). */
@@ -17,12 +18,13 @@ interface Props {
 }
 const { current, title, heading = title } = Astro.props;
 
-// Unread contact messages, shown beside "Messages" in the menu.
+// Unread contact messages and returns waiting for an answer, shown beside "Messages" and "Returns" in the menu.
 let unread = 0;
+let requested = 0;
 try {
-  unread = await countUnreadMessages();
+  [unread, requested] = await Promise.all([countUnreadMessages(), countRequestedReturns()]);
 } catch (err) {
-  console.error('[admin] unread count failed', err);
+  console.error('[admin] menu counts failed', err);
 }
 ---
 
@@ -34,7 +36,10 @@ try {
     </div>
 
     <div class="mt-10 grid grid-cols-1 gap-8 md:grid-cols-[14rem_minmax(0,1fr)] md:gap-12">
-      <SideNav label="Admin" links={ADMIN_TABS} current={current} counts={{ messages: { count: unread, label: unread === 1 ? 'unread message' : 'unread messages' } }} />
+      <SideNav label="Admin" links={ADMIN_TABS} current={current} counts={{
+        messages: { count: unread, label: unread === 1 ? 'unread message' : 'unread messages' },
+        returns: { count: requested, label: requested === 1 ? 'return to answer' : 'returns to answer' },
+      }} />
       <div class="min-w-0 rounded-2xl border border-sand bg-white/50 p-6 sm:p-8">
         <div class="flex flex-wrap items-center justify-between gap-4">
           <h2 class="text-2xl">{heading}</h2>

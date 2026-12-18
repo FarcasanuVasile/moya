@@ -1,0 +1,91 @@
+---
+import AccountLayout from '../../../layouts/AccountLayout.astro';
+import FormMessage from '../../../components/FormMessage.astro';
+import ReturnStatus from '../../../components/ReturnStatus.astro';
+import { orderNumber } from '../../../lib/orders';
+import { RETURN_REASONS, returnNumber, returnStatusHint } from '../../../lib/returns';
+import { formatPrice } from '../../../lib/products';
+import { getReturnableItems, getUserReturns, type ReturnSummary } from '../../../lib/server/returns';
+
+// Account → Returns: the customer's returns, and "New return" while a shipped or delivered order has products left
+// to send back.
+const user = await Astro.locals.getUser();
+if (!user) return Astro.redirect('/account/login?next=/account/returns');
+
+let returns: ReturnSummary[] = [];
+let canReturn = false;
+let loadError = false;
+try {
+  const [list, items] = await Promise.all([getUserReturns(user.id), getReturnableItems(user.id)]);
+  returns = list;
+  canReturn = items.length > 0;
+} catch (err) {
+  console.error('[account] returns failed to load', err);
+  loadError = true;
+}
+const sent = Number(Astro.url.searchParams.get('sent') ?? 0);
+const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Amsterdam' });
+---
+
+<AccountLayout user={user} current="returns" title="Your returns">
+  <div class="rounded-2xl border border-sand bg-white/50 p-8">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <h2 class="text-2xl">Returns</h2>
+      {canReturn && <a href="/account/returns/new" class="btn">New return</a>}
+    </div>
+
+    {
+      sent > 0 && (
+        <div class="mt-6">
+          <FormMessage kind="success">
+            {sent === 1 ? 'Your return request is sent.' : `Your ${sent} return requests are sent (one per order).`} We’ll
+            check it and let you know how to send the products back.
+          </FormMessage>
+        </div>
+      )
+    }
+    {loadError && <div class="mt-4"><FormMessage>Sorry, your returns couldn’t be loaded. Please try again.</FormMessage></div>}
+    {
+      !loadError && returns.length === 0 && (
+        <p class="mt-4">
+          {canReturn
+            ? 'You haven’t returned anything. To send products back, start a new return.'
+            : 'You haven’t returned anything. Once an order has been shipped, you can return its products here.'}
+        </p>
+      )
+    }
+    {
+      returns.length > 0 && (
+        <ul class="mt-6 divide-y divide-sand border-y border-sand">
+          {returns.map((r) => (
+            <li class="py-5">
+              <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+                <p>
+                  <span class="font-bold">Return {returnNumber(r.id)}</span>
+                  <span class="text-sm">
+                    {' '}
+                    for{' '}
+                    <a href={`/account/orders/${r.orderId}`} class="link">
+                      order {orderNumber(r.orderId)}
+                    </a>
+                    , {date.format(r.createdAt)}
+                  </span>
+                </p>
+                <ReturnStatus status={r.status} />
+              </div>
+              <ul class="mt-2 text-sm">
+                {r.items.map((i) => (
+                  <li>
+                    {i.quantity} × {i.name}
+                  </li>
+                ))}
+              </ul>
+              <p class="mt-2 text-sm">Reason: {RETURN_REASONS[r.reason]}</p>
+              <p class="mt-2 text-sm">{returnStatusHint(r.status, r.refundCents === null ? null : formatPrice(r.refundCents), !r.stripeRefundId)}</p>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </div>
+</AccountLayout>

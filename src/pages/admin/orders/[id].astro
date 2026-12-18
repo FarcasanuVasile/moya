@@ -5,7 +5,11 @@ import OrderDetails from '../../../components/OrderDetails.astro';
 import OrderStatus from '../../../components/OrderStatus.astro';
 import { requireAdmin } from '../../../lib/server/admin';
 import { isOnlinePayment, orderNumber } from '../../../lib/orders';
+import ReturnStatus from '../../../components/ReturnStatus.astro';
+import { returnNumber } from '../../../lib/returns';
+import { formatPrice } from '../../../lib/products';
 import { getOrder, updateOrderStatus, type AdminOrderAction } from '../../../lib/server/orders';
+import { getOrderReturns } from '../../../lib/server/returns';
 
 const admin = await requireAdmin(Astro);
 if (admin instanceof Response) return admin;
@@ -33,6 +37,7 @@ if (Astro.request.method === 'POST') {
 
 const order = await getOrder(id);
 if (!order) return Astro.rewrite('/404');
+const returns = await getOrderReturns(order.id).catch(() => []);
 const message = MESSAGES[Astro.url.searchParams.get('done') ?? ''];
 const date = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Europe/Amsterdam' });
 const paidOnline = isOnlinePayment(order.paymentMethod) && order.paymentStatus === 'paid';
@@ -51,7 +56,7 @@ const paidOnline = isOnlinePayment(order.paymentMethod) && order.paymentStatus =
 
   <p class="flex flex-wrap items-center gap-3">
     <span>Placed on {date.format(order.createdAt)}</span>
-    <OrderStatus status={order.status} />
+    <OrderStatus status={order.status} refundedCents={order.refundedCents} totalCents={order.totalCents} />
   </p>
   {
     order.status === 'cancelled' && paidOnline && (
@@ -59,7 +64,32 @@ const paidOnline = isOnlinePayment(order.paymentMethod) && order.paymentStatus =
     )
   }
 
+  {
+    order.refundedCents > 0 && (
+      <p class="mt-4">{order.refundedCents >= order.totalCents ? 'Refunded' : 'Partly refunded'}: {formatPrice(order.refundedCents)} of {formatPrice(order.totalCents)} through returns (see below).</p>
+    )
+  }
+
   <div class="mt-8"><OrderDetails order={order} showEmail /></div>
+
+  {
+    returns.length > 0 && (
+      <div class="mt-8">
+        <h3 class="text-xl">Returns</h3>
+        <ul class="mt-3 space-y-2">
+          {returns.map((r) => (
+            <li class="flex flex-wrap items-center gap-3">
+              <a href={`/admin/returns/${r.id}`} class="link">
+                Return {returnNumber(r.id)}
+              </a>
+              <span class="text-sm">{r.items.map((i) => `${i.quantity} × ${i.name}`).join(', ')}</span>
+              <ReturnStatus status={r.status} />
+            </li>
+          ))}
+        </ul>
+      </div>
+    )
+  }
 
   {
     ['awaiting_payment', 'processing', 'shipped'].includes(order.status) && (

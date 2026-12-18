@@ -10,7 +10,7 @@ import { isAdmin } from '../lib/server/admin';
 
 interface Props {
   user: User;
-  current: 'orders' | 'addresses' | 'details';
+  current: 'orders' | 'returns' | 'addresses' | 'details';
   /** Browser tab title. */
   title: string;
 }
@@ -20,6 +20,7 @@ const admin = await isAdmin(user).catch(() => false);
 
 const links = [
   { key: 'orders', href: '/account', label: 'Orders', icon: 'bag' },
+  { key: 'returns', href: '/account/returns', label: 'Returns', icon: 'return' },
   { key: 'addresses', href: '/account/addresses', label: 'Addresses', icon: 'pin' },
   { key: 'details', href: '/account/details', label: 'Account', icon: 'user' },
 ] as const;
