@@ -1,9 +1,9 @@
 import type { APIRoute } from 'astro';
-import { NOTICES, noticeText, type NoticeKey } from '../../lib/notices';
-import { addToCart, getCartCount } from '../../lib/server/cart';
-import { getShopSettings } from '../../lib/server/settings';
-import { getProductName } from '../../lib/server/products';
-import { safeNext } from '../../lib/server/supabase';
+import { NOTICES, noticeText, type NoticeKey } from '@/lib/notices';
+import { addToCart, getCartCount } from '@/lib/server/cart';
+import { getShopSettings } from '@/lib/server/settings';
+import { getProductName } from '@/lib/server/products';
+import { safeNext } from '@/lib/server/supabase';
 
 /**
  * POST /cart/add (product_id, quantity, back). Refused when the shop module is off, without a message (nothing may

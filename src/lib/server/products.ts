@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getSecret } from 'astro:env/server';
 import type { PoolClient } from 'pg';
-import { benefitItems, INFO_KEYS, PRODUCT_LIMITS, usageItems, type ProductInfo, type ProductInput, type UsageItem } from '../products';
+import { benefitItems, INFO_KEYS, PRODUCT_LIMITS, usageItems, type ProductInfo, type ProductInput, type UsageItem } from '@/lib/products';
 import { getPool } from './db';
 
 /** Public Supabase Storage bucket for product photos (see db/schema.sql). Only admins can write to it. */

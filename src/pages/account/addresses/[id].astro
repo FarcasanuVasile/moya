@@ -1,9 +1,9 @@
 ---
-import AccountLayout from '../../../layouts/AccountLayout.astro';
-import AddressForm from '../../../components/account/AddressForm.astro';
-import type { AddressErrors } from '../../../lib/addresses';
-import { getAddress } from '../../../lib/server/addresses';
-import { handleAddressPost } from '../../../lib/server/address-form';
+import AccountLayout from '@/layouts/AccountLayout.astro';
+import AddressForm from '@/components/account/AddressForm.astro';
+import type { AddressErrors } from '@/lib/addresses';
+import { getAddress } from '@/lib/server/addresses';
+import { handleAddressPost } from '@/lib/server/address-form';
 
 const user = await Astro.locals.getUser();
 if (!user) return Astro.redirect(`/account/login?next=${encodeURIComponent(Astro.url.pathname)}`);

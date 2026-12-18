@@ -1,8 +1,8 @@
 import type { AstroGlobal } from 'astro';
 import type { User } from '@supabase/supabase-js';
-import { checkPostForm, type PostErrors, type PostFormValues } from '../posts';
-import { IMAGE_TYPES, MAX_IMAGE_BYTES } from '../products';
-import { displayName } from '../account';
+import { checkPostForm, type PostErrors, type PostFormValues } from '@/lib/posts';
+import { IMAGE_TYPES, MAX_IMAGE_BYTES } from '@/lib/products';
+import { displayName } from '@/lib/account';
 import { savePost, type Post } from './posts';
 
 export const emptyPostValues = (): PostFormValues => ({

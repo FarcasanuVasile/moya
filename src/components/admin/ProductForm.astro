@@ -1,9 +1,9 @@
 ---
 // Create / edit form for a product. The page handles the POST (see handleProductPost).
-import FormField from '../FormField.astro';
-import FormMessage from '../FormMessage.astro';
-import Toggle from '../Toggle.astro';
-import { DETAIL_FIELDS, INFO_LIMITS, MAX_PHOTOS, MAX_UPLOAD_BYTES, PRODUCT_LIMITS, BENEFIT_LIMITS, USAGE_LIMITS, USAGE_SUGGESTIONS, type ProductErrors, type ProductFormValues } from '../../lib/products';
+import FormField from '@/components/FormField.astro';
+import FormMessage from '@/components/FormMessage.astro';
+import Toggle from '@/components/Toggle.astro';
+import { DETAIL_FIELDS, INFO_LIMITS, MAX_PHOTOS, MAX_UPLOAD_BYTES, PRODUCT_LIMITS, BENEFIT_LIMITS, USAGE_LIMITS, USAGE_SUGGESTIONS, type ProductErrors, type ProductFormValues } from '@/lib/products';
 
 interface Props {
   values: ProductFormValues;

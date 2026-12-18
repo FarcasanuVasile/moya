@@ -3,10 +3,10 @@
 // menu on the left, and the selected section in a white box on the right, its title inside the box.
 // Pages must still call requireAdmin() first.
 import BaseLayout from './BaseLayout.astro';
-import SideNav from '../components/SideNav.astro';
-import { ADMIN_TABS, type AdminTab } from '../config/admin';
-import { countUnreadMessages } from '../lib/server/contact-messages';
-import { countRequestedReturns } from '../lib/server/returns';
+import SideNav from '@/components/SideNav.astro';
+import { ADMIN_TABS, type AdminTab } from '@/config/admin';
+import { countUnreadMessages } from '@/lib/server/contact-messages';
+import { countRequestedReturns } from '@/lib/server/returns';
 
 interface Props {
   /** The section this page belongs to (highlighted for screen readers in the menu). */

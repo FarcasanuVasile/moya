@@ -2,10 +2,10 @@
 // Sent when an order is final: at once for pay on delivery, after the Stripe webhook for online payments.
 // Each email is sent once per order (recorded on the order, plus Resend's idempotency key for retries).
 import { getSecret } from 'astro:env/server';
-import { site } from '../../config/site';
-import { countryName } from '../addresses';
-import { orderNumber, PAYMENT_METHODS } from '../orders';
-import { formatPrice } from '../products';
+import { site } from '@/config/site';
+import { countryName } from '@/lib/addresses';
+import { orderNumber, PAYMENT_METHODS } from '@/lib/orders';
+import { formatPrice } from '@/lib/products';
 import { getPool } from './db';
 import { sendEmail } from './email';
 import { getOrder, type OrderDetail } from './orders';

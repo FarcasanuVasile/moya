@@ -1,8 +1,8 @@
 ---
-import AccountLayout from '../../../layouts/AccountLayout.astro';
-import AddressForm from '../../../components/account/AddressForm.astro';
-import { emptyAddressValues, type AddressErrors } from '../../../lib/addresses';
-import { addressReturnTo, handleAddressPost } from '../../../lib/server/address-form';
+import AccountLayout from '@/layouts/AccountLayout.astro';
+import AddressForm from '@/components/account/AddressForm.astro';
+import { emptyAddressValues, type AddressErrors } from '@/lib/addresses';
+import { addressReturnTo, handleAddressPost } from '@/lib/server/address-form';
 
 const user = await Astro.locals.getUser();
 const next = addressReturnTo(Astro.url);

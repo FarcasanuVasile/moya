@@ -1,5 +1,5 @@
 // Delivery addresses: form checks and display helpers. No server-only code here.
-import { SHIPPING_COUNTRIES } from '../config/shipping';
+import { SHIPPING_COUNTRIES } from '@/config/shipping';
 import { text } from './contact';
 
 export const MAX_ADDRESSES = 10;

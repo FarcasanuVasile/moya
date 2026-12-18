@@ -1,9 +1,9 @@
 ---
 import { Image } from 'astro:assets';
-import BaseLayout from '../../layouts/BaseLayout.astro';
-import { formatPostDate } from '../../lib/posts';
-import { getPublishedPosts } from '../../lib/server/posts';
-import { productImageUrl } from '../../lib/server/products';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { formatPostDate } from '@/lib/posts';
+import { getPublishedPosts } from '@/lib/server/posts';
+import { productImageUrl } from '@/lib/server/products';
 
 const posts = await getPublishedPosts().catch((err) => {
   console.error('[blog] reading posts failed', err);

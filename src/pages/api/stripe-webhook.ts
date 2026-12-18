@@ -5,9 +5,9 @@
 import type { APIRoute } from 'astro';
 import { getSecret } from 'astro:env/server';
 import type Stripe from 'stripe';
-import { sendOrderEmails } from '../../lib/server/order-emails';
-import { cancelSession, markSessionPaid } from '../../lib/server/orders';
-import { getStripe } from '../../lib/server/stripe';
+import { sendOrderEmails } from '@/lib/server/order-emails';
+import { cancelSession, markSessionPaid } from '@/lib/server/orders';
+import { getStripe } from '@/lib/server/stripe';
 
 export const POST: APIRoute = async ({ request, url }) => {
   const origin = url.origin;

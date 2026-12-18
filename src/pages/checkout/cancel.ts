@@ -1,7 +1,7 @@
 // Stripe's "back" link from the payment page: close that payment and cancel the waiting order (its stock comes
 // back). Its products already left the cart when the order was made, so this goes to the (now emptier) cart.
 import type { APIRoute } from 'astro';
-import { closePayment, getOpenPayment } from '../../lib/server/orders';
+import { closePayment, getOpenPayment } from '@/lib/server/orders';
 
 export const GET: APIRoute = async ({ locals, url, redirect }) => {
   const user = await locals.getUser();

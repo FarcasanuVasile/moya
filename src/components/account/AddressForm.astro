@@ -1,9 +1,9 @@
 ---
 // Add / edit a delivery address. Works without JavaScript; the server checks everything again.
-import FormField from '../FormField.astro';
-import FormMessage from '../FormMessage.astro';
-import Toggle from '../Toggle.astro';
-import { ADDRESS_LIMITS, countryOptions, type AddressErrors, type AddressValues } from '../../lib/addresses';
+import FormField from '@/components/FormField.astro';
+import FormMessage from '@/components/FormMessage.astro';
+import Toggle from '@/components/Toggle.astro';
+import { ADDRESS_LIMITS, countryOptions, type AddressErrors, type AddressValues } from '@/lib/addresses';
 
 interface Props {
   values: AddressValues;

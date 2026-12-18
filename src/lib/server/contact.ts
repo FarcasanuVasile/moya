@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { getSecret } from 'astro:env/server';
-import type { ContactInput } from '../contact';
+import type { ContactInput } from '@/lib/contact';
 import { getPool } from './db';
 
 /** How many messages one IP address may send in the window below. */

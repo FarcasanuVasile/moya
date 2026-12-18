@@ -1,15 +1,15 @@
 ---
-import AdminLayout from '../../../layouts/AdminLayout.astro';
-import FormMessage from '../../../components/FormMessage.astro';
-import OrderDetails from '../../../components/OrderDetails.astro';
-import OrderStatus from '../../../components/OrderStatus.astro';
-import { requireAdmin } from '../../../lib/server/admin';
-import { isOnlinePayment, orderNumber } from '../../../lib/orders';
-import ReturnStatus from '../../../components/ReturnStatus.astro';
-import { returnNumber } from '../../../lib/returns';
-import { formatPrice } from '../../../lib/products';
-import { getOrder, updateOrderStatus, type AdminOrderAction } from '../../../lib/server/orders';
-import { getOrderReturns } from '../../../lib/server/returns';
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import FormMessage from '@/components/FormMessage.astro';
+import OrderDetails from '@/components/OrderDetails.astro';
+import OrderStatus from '@/components/OrderStatus.astro';
+import { requireAdmin } from '@/lib/server/admin';
+import { isOnlinePayment, orderNumber } from '@/lib/orders';
+import ReturnStatus from '@/components/ReturnStatus.astro';
+import { returnNumber } from '@/lib/returns';
+import { formatPrice } from '@/lib/products';
+import { getOrder, updateOrderStatus, type AdminOrderAction } from '@/lib/server/orders';
+import { getOrderReturns } from '@/lib/server/returns';
 
 const admin = await requireAdmin(Astro);
 if (admin instanceof Response) return admin;

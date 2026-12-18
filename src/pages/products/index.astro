@@ -1,8 +1,8 @@
 ---
-import BaseLayout from '../../layouts/BaseLayout.astro';
-import ProductCard from '../../components/ProductCard.astro';
-import { getShopSettings } from '../../lib/server/settings';
-import { getShopProducts, type Product } from '../../lib/server/products';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ProductCard from '@/components/ProductCard.astro';
+import { getShopSettings } from '@/lib/server/settings';
+import { getShopProducts, type Product } from '@/lib/server/products';
 
 const { shopEnabled } = await getShopSettings();
 let products: Product[] = [];

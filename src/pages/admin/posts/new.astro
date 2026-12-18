@@ -1,9 +1,9 @@
 ---
-import AdminLayout from '../../../layouts/AdminLayout.astro';
-import PostForm from '../../../components/admin/PostForm.astro';
-import { requireAdmin } from '../../../lib/server/admin';
-import { authorName, emptyPostValues, handlePostPost } from '../../../lib/server/post-form';
-import { avatarUrl, getAvatarPath } from '../../../lib/server/profiles';
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import PostForm from '@/components/admin/PostForm.astro';
+import { requireAdmin } from '@/lib/server/admin';
+import { authorName, emptyPostValues, handlePostPost } from '@/lib/server/post-form';
+import { avatarUrl, getAvatarPath } from '@/lib/server/profiles';
 
 const admin = await requireAdmin(Astro);
 if (admin instanceof Response) return admin;

@@ -1,7 +1,7 @@
 ---
 // An order's status as a small badge. Cancelled is gray, everything else sage-dark. Pass the order's refunded and
 // total amounts to add a "Refunded" / "Partly refunded" badge after it when returns gave money back.
-import { refundState, STATUS_LABELS, type OrderStatus } from '../lib/orders';
+import { refundState, STATUS_LABELS, type OrderStatus } from '@/lib/orders';
 interface Props {
   status: OrderStatus;
   refundedCents?: number;

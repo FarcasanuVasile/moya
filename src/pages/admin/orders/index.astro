@@ -1,11 +1,11 @@
 ---
-import AdminLayout from '../../../layouts/AdminLayout.astro';
-import FormMessage from '../../../components/FormMessage.astro';
-import OrderStatus from '../../../components/OrderStatus.astro';
-import { requireAdmin } from '../../../lib/server/admin';
-import { orderNumber, PAYMENT_METHODS } from '../../../lib/orders';
-import { formatPrice } from '../../../lib/products';
-import { getAllOrders, type OrderSummary } from '../../../lib/server/orders';
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import FormMessage from '@/components/FormMessage.astro';
+import OrderStatus from '@/components/OrderStatus.astro';
+import { requireAdmin } from '@/lib/server/admin';
+import { orderNumber, PAYMENT_METHODS } from '@/lib/orders';
+import { formatPrice } from '@/lib/products';
+import { getAllOrders, type OrderSummary } from '@/lib/server/orders';
 
 const admin = await requireAdmin(Astro);
 if (admin instanceof Response) return admin;

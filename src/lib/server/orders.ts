@@ -1,8 +1,8 @@
 // Orders: placing them at checkout, the Stripe payment status, and the lists for customers and the admin.
 // Stock is taken when an order is created (also while an online payment is open, so two people can't pay for
 // the last bottle) and given back when the order is cancelled or its payment expires.
-import { isShippingCountry } from '../addresses';
-import { deliveryFor, enabledPaymentMethods, isOnlinePayment, type OrderStatus, type PaymentMethod, type PaymentStatus } from '../orders';
+import { isShippingCountry } from '@/lib/addresses';
+import { deliveryFor, enabledPaymentMethods, isOnlinePayment, type OrderStatus, type PaymentMethod, type PaymentStatus } from '@/lib/orders';
 import { MAX_QUANTITY } from './cart';
 import { getPool } from './db';
 import { getShopSettings } from './settings';

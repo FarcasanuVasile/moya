@@ -197,6 +197,7 @@ src/pages/                index (placeholder), contact, account/*, auth/confirm,
 
 ## Conventions
 
+- Import from `src/` with the `@/` alias (`import Header from '@/components/Header.astro'`, set in `tsconfig.json`), never with `../`. Same-folder `./` imports are fine.
 - Keep checks that matter on the server; anything hidden in the browser is cosmetic.
 - Keep accessibility intact: labelled fields, `aria-invalid` and `aria-describedby` on errors, a visible focus outline (`sage-dark`), the skip link, and `aria-current` on menu links.
 - Check new color pairings against the contrast table above before using them.

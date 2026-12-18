@@ -1,11 +1,11 @@
 ---
 // After checkout. Only shows the order's state: an online order is marked paid by the Stripe webhook alone,
 // never here (anyone could open this address). While the webhook hasn't arrived, the page checks again.
-import BaseLayout from '../../layouts/BaseLayout.astro';
-import OrderDetails from '../../components/OrderDetails.astro';
-import { orderNumber } from '../../lib/orders';
-import { formatPrice } from '../../lib/products';
-import { getOrder } from '../../lib/server/orders';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import OrderDetails from '@/components/OrderDetails.astro';
+import { orderNumber } from '@/lib/orders';
+import { formatPrice } from '@/lib/products';
+import { getOrder } from '@/lib/server/orders';
 
 Astro.response.headers.set('cache-control', 'private, no-store');
 const user = await Astro.locals.getUser();

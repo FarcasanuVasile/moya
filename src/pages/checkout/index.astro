@@ -2,18 +2,18 @@
 // Checkout: delivery address, payment method (iDEAL or card through Stripe, or pay the courier on delivery) and the
 // order summary. Logged-in customers only. The page handles its own POST (place the order); the server
 // reads every price and the stock again, and refuses if the shop was closed meanwhile.
-import BaseLayout from '../../layouts/BaseLayout.astro';
-import FormMessage from '../../components/FormMessage.astro';
-import AddressForm from '../../components/account/AddressForm.astro';
-import { addressLines, emptyAddressValues, MAX_ADDRESSES } from '../../lib/addresses';
-import { deliveryFor, enabledPaymentMethods, isOnlinePayment, isPaymentMethod, PAYMENT_METHODS, type PaymentMethod } from '../../lib/orders';
-import { formatPrice } from '../../lib/products';
-import { getAddresses } from '../../lib/server/addresses';
-import { getCart } from '../../lib/server/cart';
-import { placeOrder, type PlaceOrderError } from '../../lib/server/orders';
-import { sendOrderEmails } from '../../lib/server/order-emails';
-import { getShopSettings } from '../../lib/server/settings';
-import { stripeConfigured } from '../../lib/server/stripe';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import FormMessage from '@/components/FormMessage.astro';
+import AddressForm from '@/components/account/AddressForm.astro';
+import { addressLines, emptyAddressValues, MAX_ADDRESSES } from '@/lib/addresses';
+import { deliveryFor, enabledPaymentMethods, isOnlinePayment, isPaymentMethod, PAYMENT_METHODS, type PaymentMethod } from '@/lib/orders';
+import { formatPrice } from '@/lib/products';
+import { getAddresses } from '@/lib/server/addresses';
+import { getCart } from '@/lib/server/cart';
+import { placeOrder, type PlaceOrderError } from '@/lib/server/orders';
+import { sendOrderEmails } from '@/lib/server/order-emails';
+import { getShopSettings } from '@/lib/server/settings';
+import { stripeConfigured } from '@/lib/server/stripe';
 
 Astro.response.headers.set('cache-control', 'private, no-store');
 const user = await Astro.locals.getUser();
@@ -283,7 +283,7 @@ const radio = 'mt-1 size-4 shrink-0 accent-sage-dark';
 </BaseLayout>
 
 <script>
-  import { showToast } from '../../scripts/toast';
+  import { showToast } from '@/scripts/toast';
 
   const ADD_ADDRESS = '/account/addresses/new?next=/checkout';
   const dialog = document.getElementById('address-dialog') as HTMLDialogElement | null;

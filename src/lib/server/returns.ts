@@ -3,9 +3,9 @@
 // bank transfer and then marked refunded by hand.
 // Stock isn't changed by returns: whether a returned bottle can be sold again is the shop's call.
 import type { PoolClient } from 'pg';
-import { isOnlinePayment, type PaymentMethod, type PaymentStatus } from '../orders';
-import type { ReturnReason, ReturnPick, ReturnStatus } from '../returns';
-import { RETURNABLE_ORDER_STATUSES } from '../returns';
+import { isOnlinePayment, type PaymentMethod, type PaymentStatus } from '@/lib/orders';
+import type { ReturnReason, ReturnPick, ReturnStatus } from '@/lib/returns';
+import { RETURNABLE_ORDER_STATUSES } from '@/lib/returns';
 import { getPool } from './db';
 import { getStripe, stripeConfigured } from './stripe';
 
