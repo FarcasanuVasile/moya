@@ -27,6 +27,12 @@ export const STATUS_LABELS: Record<OrderStatus, string> = {
   cancelled: 'Cancelled',
 };
 
+/** Whether an order's money was given back through returns: all of it, part of it, or none. */
+export function refundState(o: { refundedCents: number; totalCents: number }): 'refunded' | 'partly-refunded' | null {
+  if (o.refundedCents <= 0) return null;
+  return o.refundedCents >= o.totalCents ? 'refunded' : 'partly-refunded';
+}
+
 /** Order number as shown to people. */
 export const orderNumber = (id: number | string) => `#${id}`;
 

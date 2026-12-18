@@ -311,6 +311,8 @@ export type OrderSummary = {
   paymentStatus: PaymentStatus;
   totalCents: number;
   itemCount: number;
+  /** Money given back through accepted, refunded returns. */
+  refundedCents: number;
 };
 
 export type OrderDetail = OrderSummary & {
@@ -327,7 +329,8 @@ export type OrderDetail = OrderSummary & {
 
 const SUMMARY = `o.id, o.created_at as "createdAt", o.email, o.status, o.payment_method as "paymentMethod",
   o.payment_status as "paymentStatus", o.total_cents as "totalCents",
-  (select coalesce(sum(quantity), 0)::int from order_items i where i.order_id = o.id) as "itemCount"`;
+  (select coalesce(sum(quantity), 0)::int from order_items i where i.order_id = o.id) as "itemCount",
+  (select coalesce(sum(refund_cents), 0)::int from returns r where r.order_id = o.id and r.status = 'refunded') as "refundedCents"`;
 
 const toSummary = <T extends { id: string | number }>(r: T) => ({ ...r, id: Number(r.id) });
 

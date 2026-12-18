@@ -3,6 +3,7 @@ import AccountLayout from '../../../layouts/AccountLayout.astro';
 import OrderDetails from '../../../components/OrderDetails.astro';
 import OrderStatus from '../../../components/OrderStatus.astro';
 import { orderNumber } from '../../../lib/orders';
+import { formatPrice } from '../../../lib/products';
 import { getOrder } from '../../../lib/server/orders';
 
 const user = await Astro.locals.getUser();
@@ -21,7 +22,7 @@ const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', y
     </div>
     <p class="mt-2 flex flex-wrap items-center gap-3">
       <span>Placed on {date.format(order.createdAt)}</span>
-      <OrderStatus status={order.status} />
+      <OrderStatus status={order.status} refundedCents={order.refundedCents} totalCents={order.totalCents} />
     </p>
     {
       order.status === 'awaiting_payment' && (
@@ -31,6 +32,12 @@ const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', y
         </p>
       )
     }
+    {
+      order.refundedCents > 0 && (
+        <p class="mt-4">{order.refundedCents >= order.totalCents ? 'Refunded' : 'Partly refunded'}: {formatPrice(order.refundedCents)} of {formatPrice(order.totalCents)} for your returned products.</p>
+      )
+    }
+
     <div class="mt-8"><OrderDetails order={order} /></div>
     {
       (order.status === 'shipped' || order.status === 'completed') && (

@@ -7,6 +7,7 @@ import { requireAdmin } from '../../../lib/server/admin';
 import { isOnlinePayment, orderNumber } from '../../../lib/orders';
 import ReturnStatus from '../../../components/ReturnStatus.astro';
 import { returnNumber } from '../../../lib/returns';
+import { formatPrice } from '../../../lib/products';
 import { getOrder, updateOrderStatus, type AdminOrderAction } from '../../../lib/server/orders';
 import { getOrderReturns } from '../../../lib/server/returns';
 
@@ -55,11 +56,17 @@ const paidOnline = isOnlinePayment(order.paymentMethod) && order.paymentStatus =
 
   <p class="flex flex-wrap items-center gap-3">
     <span>Placed on {date.format(order.createdAt)}</span>
-    <OrderStatus status={order.status} />
+    <OrderStatus status={order.status} refundedCents={order.refundedCents} totalCents={order.totalCents} />
   </p>
   {
     order.status === 'cancelled' && paidOnline && (
       <p class="mt-4 font-bold text-red-800">This order was paid: refund the payment in the Stripe dashboard.</p>
+    )
+  }
+
+  {
+    order.refundedCents > 0 && (
+      <p class="mt-4">{order.refundedCents >= order.totalCents ? 'Refunded' : 'Partly refunded'}: {formatPrice(order.refundedCents)} of {formatPrice(order.totalCents)} through returns (see below).</p>
     )
   }
 
