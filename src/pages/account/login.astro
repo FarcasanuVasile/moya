@@ -1,10 +1,10 @@
 ---
-import BaseLayout from '../../layouts/BaseLayout.astro';
-import AuthCard from '../../components/AuthCard.astro';
-import FormField from '../../components/FormField.astro';
-import FormMessage from '../../components/FormMessage.astro';
-import { LIMITS, text } from '../../lib/account';
-import { GENERIC_ERROR, authErrorMessage, safeNext } from '../../lib/server/supabase';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import AuthCard from '@/components/AuthCard.astro';
+import FormField from '@/components/FormField.astro';
+import FormMessage from '@/components/FormMessage.astro';
+import { LIMITS, text } from '@/lib/account';
+import { GENERIC_ERROR, authErrorMessage, safeNext } from '@/lib/server/supabase';
 
 const next = safeNext(Astro.url.searchParams.get('next'));
 if (await Astro.locals.getUser()) return Astro.redirect(next);

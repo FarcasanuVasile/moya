@@ -4,9 +4,9 @@
 // Same frame as AdminLayout.
 import type { User } from '@supabase/supabase-js';
 import BaseLayout from './BaseLayout.astro';
-import SideNav from '../components/SideNav.astro';
-import { displayName } from '../lib/account';
-import { isAdmin } from '../lib/server/admin';
+import SideNav from '@/components/SideNav.astro';
+import { displayName } from '@/lib/account';
+import { isAdmin } from '@/lib/server/admin';
 
 interface Props {
   user: User;

@@ -1,8 +1,8 @@
 ---
-import AccountLayout from '../../../layouts/AccountLayout.astro';
-import FormField from '../../../components/FormField.astro';
-import FormMessage from '../../../components/FormMessage.astro';
-import { orderNumber } from '../../../lib/orders';
+import AccountLayout from '@/layouts/AccountLayout.astro';
+import FormField from '@/components/FormField.astro';
+import FormMessage from '@/components/FormMessage.astro';
+import { orderNumber } from '@/lib/orders';
 import {
   checkReturnForm,
   isReturnReason,
@@ -11,8 +11,8 @@ import {
   RETURN_REASONS,
   type ReturnFormErrors,
   type ReturnFormValues,
-} from '../../../lib/returns';
-import { createReturns, getReturnableItems, type ReturnableItem } from '../../../lib/server/returns';
+} from '@/lib/returns';
+import { createReturns, getReturnableItems, type ReturnableItem } from '@/lib/server/returns';
 
 // New return: the products of the customer's shipped or delivered orders that haven't been returned yet. Choosing
 // products from several orders makes one return per order.

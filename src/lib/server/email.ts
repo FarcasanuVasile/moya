@@ -1,7 +1,7 @@
 // Sends email through Resend's API (no package needed). Without RESEND_API_KEY nothing is sent: in development
 // the email is printed to the console instead.
 import { getSecret } from 'astro:env/server';
-import { site } from '../../config/site';
+import { site } from '@/config/site';
 
 /** Resend's shared test sender: works without a verified domain, but only delivers to your own Resend email. */
 const TEST_FROM = 'Moya Aroma Therapy <onboarding@resend.dev>';

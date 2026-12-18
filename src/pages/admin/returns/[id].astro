@@ -1,13 +1,13 @@
 ---
-import AdminLayout from '../../../layouts/AdminLayout.astro';
-import FormMessage from '../../../components/FormMessage.astro';
-import ReturnStatus from '../../../components/ReturnStatus.astro';
-import { requireAdmin } from '../../../lib/server/admin';
-import { orderNumber, PAYMENT_METHODS } from '../../../lib/orders';
-import { formatPrice } from '../../../lib/products';
-import { RETURN_REASONS, returnNumber } from '../../../lib/returns';
-import { getOrder } from '../../../lib/server/orders';
-import { acceptReturn, declineReturn, getReturn, markReturnRefunded, previewRefund } from '../../../lib/server/returns';
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import FormMessage from '@/components/FormMessage.astro';
+import ReturnStatus from '@/components/ReturnStatus.astro';
+import { requireAdmin } from '@/lib/server/admin';
+import { orderNumber, PAYMENT_METHODS } from '@/lib/orders';
+import { formatPrice } from '@/lib/products';
+import { RETURN_REASONS, returnNumber } from '@/lib/returns';
+import { getOrder } from '@/lib/server/orders';
+import { acceptReturn, declineReturn, getReturn, markReturnRefunded, previewRefund } from '@/lib/server/returns';
 
 const admin = await requireAdmin(Astro);
 if (admin instanceof Response) return admin;

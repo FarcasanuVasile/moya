@@ -1,9 +1,9 @@
 ---
 import { Image } from 'astro:assets';
-import BaseLayout from '../layouts/BaseLayout.astro';
-import { site } from '../config/site';
-import { getShopProducts, productImageUrl, type Product } from '../lib/server/products';
-import { getShopSettings } from '../lib/server/settings';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { site } from '@/config/site';
+import { getShopProducts, productImageUrl, type Product } from '@/lib/server/products';
+import { getShopSettings } from '@/lib/server/settings';
 
 // The four oils on the homepage, each linked to its product page when a visible product has that name.
 const OILS = [

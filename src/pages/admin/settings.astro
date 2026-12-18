@@ -1,11 +1,11 @@
 ---
-import AdminLayout from '../../layouts/AdminLayout.astro';
-import FormMessage from '../../components/FormMessage.astro';
-import Toggle from '../../components/Toggle.astro';
-import { requireAdmin } from '../../lib/server/admin';
-import { parsePrice, priceInput } from '../../lib/products';
-import { getShopSettings, saveShopSettings } from '../../lib/server/settings';
-import { enabledPaymentMethods } from '../../lib/orders';
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import FormMessage from '@/components/FormMessage.astro';
+import Toggle from '@/components/Toggle.astro';
+import { requireAdmin } from '@/lib/server/admin';
+import { parsePrice, priceInput } from '@/lib/products';
+import { getShopSettings, saveShopSettings } from '@/lib/server/settings';
+import { enabledPaymentMethods } from '@/lib/orders';
 
 const admin = await requireAdmin(Astro);
 if (admin instanceof Response) return admin;
@@ -244,7 +244,7 @@ const deliveryShown =
 </AdminLayout>
 
 <script>
-  import { hideToast, showToast } from '../../scripts/toast';
+  import { hideToast, showToast } from '@/scripts/toast';
 
   /**
    * Saves a settings form in the background: the switch when it's flipped, a text field when you leave it

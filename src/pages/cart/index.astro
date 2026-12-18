@@ -1,12 +1,12 @@
 ---
 import { Image } from 'astro:assets';
-import BaseLayout from '../../layouts/BaseLayout.astro';
-import FormMessage from '../../components/FormMessage.astro';
-import { formatPrice } from '../../lib/products';
-import { deliveryFor } from '../../lib/orders';
-import { getCart, setCartQuantity } from '../../lib/server/cart';
-import { productImageUrl } from '../../lib/server/products';
-import { getShopSettings } from '../../lib/server/settings';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import FormMessage from '@/components/FormMessage.astro';
+import { formatPrice } from '@/lib/products';
+import { deliveryFor } from '@/lib/orders';
+import { getCart, setCartQuantity } from '@/lib/server/cart';
+import { productImageUrl } from '@/lib/server/products';
+import { getShopSettings } from '@/lib/server/settings';
 
 // The cart doesn't exist while the shop is off: back to the products, without a message (nothing hints at selling).
 const settings = await getShopSettings({ fresh: true });

@@ -1,11 +1,11 @@
 ---
-import BaseLayout from '../../layouts/BaseLayout.astro';
-import AuthCard from '../../components/AuthCard.astro';
-import BotTrap from '../../components/BotTrap.astro';
-import FormField from '../../components/FormField.astro';
-import FormMessage from '../../components/FormMessage.astro';
-import { LIMITS, MIN_PASSWORD_LENGTH, checkNewPassword, isValidEmail, looksLikeBot, text } from '../../lib/account';
-import { GENERIC_ERROR, authErrorMessage } from '../../lib/server/supabase';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import AuthCard from '@/components/AuthCard.astro';
+import BotTrap from '@/components/BotTrap.astro';
+import FormField from '@/components/FormField.astro';
+import FormMessage from '@/components/FormMessage.astro';
+import { LIMITS, MIN_PASSWORD_LENGTH, checkNewPassword, isValidEmail, looksLikeBot, text } from '@/lib/account';
+import { GENERIC_ERROR, authErrorMessage } from '@/lib/server/supabase';
 
 if (await Astro.locals.getUser()) return Astro.redirect('/account');
 

@@ -1,9 +1,9 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
-import FormField from '../components/FormField.astro';
-import { site } from '../config/site';
-import { HONEYPOT, LIMITS, checkContactForm, type ContactErrors, type ContactInput } from '../lib/contact';
-import { saveContactMessage } from '../lib/server/contact';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import FormField from '@/components/FormField.astro';
+import { site } from '@/config/site';
+import { HONEYPOT, LIMITS, checkContactForm, type ContactErrors, type ContactInput } from '@/lib/contact';
+import { saveContactMessage } from '@/lib/server/contact';
 
 // Rendered on each request: the form carries the time it was shown, and POSTs are handled here.
 export const prerender = false;

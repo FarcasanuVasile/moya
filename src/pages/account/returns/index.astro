@@ -1,11 +1,11 @@
 ---
-import AccountLayout from '../../../layouts/AccountLayout.astro';
-import FormMessage from '../../../components/FormMessage.astro';
-import ReturnStatus from '../../../components/ReturnStatus.astro';
-import { orderNumber } from '../../../lib/orders';
-import { RETURN_REASONS, returnNumber, returnStatusHint } from '../../../lib/returns';
-import { formatPrice } from '../../../lib/products';
-import { getReturnableItems, getUserReturns, type ReturnSummary } from '../../../lib/server/returns';
+import AccountLayout from '@/layouts/AccountLayout.astro';
+import FormMessage from '@/components/FormMessage.astro';
+import ReturnStatus from '@/components/ReturnStatus.astro';
+import { orderNumber } from '@/lib/orders';
+import { RETURN_REASONS, returnNumber, returnStatusHint } from '@/lib/returns';
+import { formatPrice } from '@/lib/products';
+import { getReturnableItems, getUserReturns, type ReturnSummary } from '@/lib/server/returns';
 
 // Account → Returns: the customer's returns, and "New return" while a shipped or delivered order has products left
 // to send back.

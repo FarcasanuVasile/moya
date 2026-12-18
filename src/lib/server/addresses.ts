@@ -1,7 +1,7 @@
 // Delivery addresses in the database. Every query is limited to the given user's rows: the address id
 // alone is never enough, so one customer can't read or change another's address.
-import type { AddressValues } from '../addresses';
-import { MAX_ADDRESSES } from '../addresses';
+import type { AddressValues } from '@/lib/addresses';
+import { MAX_ADDRESSES } from '@/lib/addresses';
 import { getPool } from './db';
 
 export interface Address extends AddressValues {

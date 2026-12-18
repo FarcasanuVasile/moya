@@ -1,11 +1,11 @@
 ---
 // Create / edit form for a blog post. The page handles the POST (see handlePostPost).
-import Avatar from '../Avatar.astro';
-import FormField from '../FormField.astro';
-import FormMessage from '../FormMessage.astro';
-import Toggle from '../Toggle.astro';
-import { POST_LIMITS, type PostErrors, type PostFormValues } from '../../lib/posts';
-import { MAX_UPLOAD_BYTES } from '../../lib/products';
+import Avatar from '@/components/Avatar.astro';
+import FormField from '@/components/FormField.astro';
+import FormMessage from '@/components/FormMessage.astro';
+import Toggle from '@/components/Toggle.astro';
+import { POST_LIMITS, type PostErrors, type PostFormValues } from '@/lib/posts';
+import { MAX_UPLOAD_BYTES } from '@/lib/products';
 
 interface Props {
   values: PostFormValues;

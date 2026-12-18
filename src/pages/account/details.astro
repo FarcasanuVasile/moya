@@ -1,9 +1,9 @@
 ---
-import AccountLayout from '../../layouts/AccountLayout.astro';
-import Avatar from '../../components/Avatar.astro';
-import FormMessage from '../../components/FormMessage.astro';
-import { displayName } from '../../lib/account';
-import { avatarUrl, checkAvatar, getAvatarPath, MAX_AVATAR_BYTES, setAvatar } from '../../lib/server/profiles';
+import AccountLayout from '@/layouts/AccountLayout.astro';
+import Avatar from '@/components/Avatar.astro';
+import FormMessage from '@/components/FormMessage.astro';
+import { displayName } from '@/lib/account';
+import { avatarUrl, checkAvatar, getAvatarPath, MAX_AVATAR_BYTES, setAvatar } from '@/lib/server/profiles';
 
 const user = await Astro.locals.getUser();
 if (!user) return Astro.redirect('/account/login?next=/account/details');

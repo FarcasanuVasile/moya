@@ -1,8 +1,8 @@
 ---
-import AccountLayout from '../../../layouts/AccountLayout.astro';
-import FormMessage from '../../../components/FormMessage.astro';
-import { addressLines, MAX_ADDRESSES } from '../../../lib/addresses';
-import { deleteAddress, getAddresses, setDefaultAddress } from '../../../lib/server/addresses';
+import AccountLayout from '@/layouts/AccountLayout.astro';
+import FormMessage from '@/components/FormMessage.astro';
+import { addressLines, MAX_ADDRESSES } from '@/lib/addresses';
+import { deleteAddress, getAddresses, setDefaultAddress } from '@/lib/server/addresses';
 
 const user = await Astro.locals.getUser();
 if (!user) return Astro.redirect('/account/login?next=/account/addresses');

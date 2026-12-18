@@ -1,14 +1,14 @@
 ---
 // Admin → Messages: what visitors sent through the contact form, newest first.
-import AdminLayout from '../../layouts/AdminLayout.astro';
-import FormMessage from '../../components/FormMessage.astro';
-import { requireAdmin } from '../../lib/server/admin';
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import FormMessage from '@/components/FormMessage.astro';
+import { requireAdmin } from '@/lib/server/admin';
 import {
   deleteContactMessage,
   getContactMessages,
   setMessageRead,
   type ContactMessage,
-} from '../../lib/server/contact-messages';
+} from '@/lib/server/contact-messages';
 
 const admin = await requireAdmin(Astro);
 if (admin instanceof Response) return admin;

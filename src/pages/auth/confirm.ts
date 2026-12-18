@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import type { EmailOtpType } from '@supabase/supabase-js';
-import { safeNext } from '../../lib/server/supabase';
+import { safeNext } from '@/lib/server/supabase';
 
 /**
  * Where the links in Supabase's signup and password-reset emails lead.

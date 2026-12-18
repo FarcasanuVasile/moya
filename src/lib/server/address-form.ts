@@ -1,6 +1,6 @@
 // POST handling shared by the add and edit address pages.
 import type { AstroGlobal } from 'astro';
-import { checkAddressForm, MAX_ADDRESSES } from '../addresses';
+import { checkAddressForm, MAX_ADDRESSES } from '@/lib/addresses';
 import { saveAddress } from './addresses';
 
 /** Pages a new address may return to (only these, so the link can't send people elsewhere). */

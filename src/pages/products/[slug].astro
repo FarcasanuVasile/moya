@@ -1,12 +1,12 @@
 ---
-import BaseLayout from '../../layouts/BaseLayout.astro';
-import AddToCart from '../../components/AddToCart.astro';
-import ProductGallery from '../../components/ProductGallery.astro';
-import ProductSections from '../../components/ProductSections.astro';
-import { formatPrice, INFO_KEYS, paragraphsOf, type ProductInfo } from '../../lib/products';
-import { maxQuantity } from '../../lib/server/cart';
-import { getShopSettings } from '../../lib/server/settings';
-import { getProductImages, getRenamedSlug, getShopProduct, productImageUrl } from '../../lib/server/products';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import AddToCart from '@/components/AddToCart.astro';
+import ProductGallery from '@/components/ProductGallery.astro';
+import ProductSections from '@/components/ProductSections.astro';
+import { formatPrice, INFO_KEYS, paragraphsOf, type ProductInfo } from '@/lib/products';
+import { maxQuantity } from '@/lib/server/cart';
+import { getShopSettings } from '@/lib/server/settings';
+import { getProductImages, getRenamedSlug, getShopProduct, productImageUrl } from '@/lib/server/products';
 
 const product = await getShopProduct(Astro.params.slug ?? '');
 if (!product) {

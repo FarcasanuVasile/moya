@@ -1,12 +1,12 @@
 ---
-import AdminLayout from '../../../layouts/AdminLayout.astro';
-import PostForm from '../../../components/admin/PostForm.astro';
-import { requireAdmin } from '../../../lib/server/admin';
-import { handlePostPost, postToValues } from '../../../lib/server/post-form';
-import { deletePost, getPost } from '../../../lib/server/posts';
-import { productImageUrl } from '../../../lib/server/products';
-import { avatarUrl } from '../../../lib/server/profiles';
-import { formatPostDate } from '../../../lib/posts';
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import PostForm from '@/components/admin/PostForm.astro';
+import { requireAdmin } from '@/lib/server/admin';
+import { handlePostPost, postToValues } from '@/lib/server/post-form';
+import { deletePost, getPost } from '@/lib/server/posts';
+import { productImageUrl } from '@/lib/server/products';
+import { avatarUrl } from '@/lib/server/profiles';
+import { formatPostDate } from '@/lib/posts';
 
 const admin = await requireAdmin(Astro);
 if (admin instanceof Response) return admin;

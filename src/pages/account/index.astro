@@ -1,10 +1,10 @@
 ---
-import AccountLayout from '../../layouts/AccountLayout.astro';
-import FormMessage from '../../components/FormMessage.astro';
-import OrderStatus from '../../components/OrderStatus.astro';
-import { orderNumber } from '../../lib/orders';
-import { formatPrice } from '../../lib/products';
-import { getUserOrders, type OrderSummary } from '../../lib/server/orders';
+import AccountLayout from '@/layouts/AccountLayout.astro';
+import FormMessage from '@/components/FormMessage.astro';
+import OrderStatus from '@/components/OrderStatus.astro';
+import { orderNumber } from '@/lib/orders';
+import { formatPrice } from '@/lib/products';
+import { getUserOrders, type OrderSummary } from '@/lib/server/orders';
 
 // Orders: the first page of the account.
 const user = await Astro.locals.getUser();

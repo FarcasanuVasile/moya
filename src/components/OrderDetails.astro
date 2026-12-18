@@ -1,10 +1,10 @@
 ---
 // An order's items, totals, delivery address and payment. Used on the thank-you page, the customer's order
 // page and the admin's.
-import type { OrderDetail } from '../lib/server/orders';
-import { formatPrice } from '../lib/products';
-import { countryName } from '../lib/addresses';
-import { PAYMENT_METHODS } from '../lib/orders';
+import type { OrderDetail } from '@/lib/server/orders';
+import { formatPrice } from '@/lib/products';
+import { countryName } from '@/lib/addresses';
+import { PAYMENT_METHODS } from '@/lib/orders';
 
 interface Props {
   order: OrderDetail;

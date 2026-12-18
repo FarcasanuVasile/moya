@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { PoolClient } from 'pg';
-import { POST_LIMITS, type PostInput } from '../posts';
+import { POST_LIMITS, type PostInput } from '@/lib/posts';
 import { getPool } from './db';
 import { BUCKET } from './products';
 

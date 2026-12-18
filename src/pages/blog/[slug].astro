@@ -1,11 +1,11 @@
 ---
 import { Image } from 'astro:assets';
-import BaseLayout from '../../layouts/BaseLayout.astro';
-import Avatar from '../../components/Avatar.astro';
-import { avatarUrl } from '../../lib/server/profiles';
-import { formatPostDate, postBlocks } from '../../lib/posts';
-import { getPublishedPost, getRenamedPostSlug } from '../../lib/server/posts';
-import { productImageUrl } from '../../lib/server/products';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Avatar from '@/components/Avatar.astro';
+import { avatarUrl } from '@/lib/server/profiles';
+import { formatPostDate, postBlocks } from '@/lib/posts';
+import { getPublishedPost, getRenamedPostSlug } from '@/lib/server/posts';
+import { productImageUrl } from '@/lib/server/products';
 
 const post = await getPublishedPost(Astro.params.slug ?? '');
 if (!post) {

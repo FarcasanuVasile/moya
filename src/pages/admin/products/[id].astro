@@ -1,9 +1,9 @@
 ---
-import AdminLayout from '../../../layouts/AdminLayout.astro';
-import ProductForm from '../../../components/admin/ProductForm.astro';
-import { requireAdmin } from '../../../lib/server/admin';
-import { handleProductPost, productToValues } from '../../../lib/server/product-form';
-import { deleteProduct, getProduct, getProductImages, productImageUrl } from '../../../lib/server/products';
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import ProductForm from '@/components/admin/ProductForm.astro';
+import { requireAdmin } from '@/lib/server/admin';
+import { handleProductPost, productToValues } from '@/lib/server/product-form';
+import { deleteProduct, getProduct, getProductImages, productImageUrl } from '@/lib/server/products';
 
 const admin = await requireAdmin(Astro);
 if (admin instanceof Response) return admin;

@@ -3,9 +3,9 @@
 // amount can be changed in the cart). With the shop off, only the photo and name are rendered: the price is
 // not in the HTML at all.
 import { Image } from 'astro:assets';
-import { formatPrice } from '../lib/products';
-import { maxQuantity } from '../lib/server/cart';
-import { productImageUrl, type Product } from '../lib/server/products';
+import { formatPrice } from '@/lib/products';
+import { maxQuantity } from '@/lib/server/cart';
+import { productImageUrl, type Product } from '@/lib/server/products';
 
 interface Props {
   product: Product;

@@ -1,5 +1,5 @@
 import type { AstroGlobal } from 'astro';
-import { checkImages, checkProductForm, emptyInfo, INFO_KEYS, priceInput, type ProductInfo, type ProductErrors, type ProductFormValues } from '../products';
+import { checkImages, checkProductForm, emptyInfo, INFO_KEYS, priceInput, type ProductInfo, type ProductErrors, type ProductFormValues } from '@/lib/products';
 import { getProductImages, saveProduct, type Product } from './products';
 
 export const emptyProductValues = (): ProductFormValues => ({ name: '', description: '', price: '', stock: '0', isVisible: true, info: emptyInfo(), usage: [], benefits: [], photoOrder: [], removePhotos: [] });

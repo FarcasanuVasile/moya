@@ -1,10 +1,10 @@
 ---
-import AccountLayout from '../../../layouts/AccountLayout.astro';
-import OrderDetails from '../../../components/OrderDetails.astro';
-import OrderStatus from '../../../components/OrderStatus.astro';
-import { orderNumber } from '../../../lib/orders';
-import { formatPrice } from '../../../lib/products';
-import { getOrder } from '../../../lib/server/orders';
+import AccountLayout from '@/layouts/AccountLayout.astro';
+import OrderDetails from '@/components/OrderDetails.astro';
+import OrderStatus from '@/components/OrderStatus.astro';
+import { orderNumber } from '@/lib/orders';
+import { formatPrice } from '@/lib/products';
+import { getOrder } from '@/lib/server/orders';
 
 const user = await Astro.locals.getUser();
 if (!user) return Astro.redirect(`/account/login?next=${encodeURIComponent(Astro.url.pathname)}`);

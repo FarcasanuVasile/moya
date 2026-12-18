@@ -1,7 +1,7 @@
 ---
 // One-off message after a redirect, from ?notice=… (e.g. after Add to cart without JavaScript). Shown at the top of any page.
-import { NOTICES, isNoticeKey, noticeText } from '../lib/notices';
-import { getProductName } from '../lib/server/products';
+import { NOTICES, isNoticeKey, noticeText } from '@/lib/notices';
+import { getProductName } from '@/lib/server/products';
 const key = Astro.url.searchParams.get('notice');
 const notice = isNoticeKey(key) ? NOTICES[key] : undefined;
 let text = notice?.text ?? '';

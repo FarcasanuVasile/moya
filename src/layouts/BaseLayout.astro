@@ -1,14 +1,14 @@
 ---
 import { Font } from 'astro:assets';
-import '../styles/global.css';
-import SEO from '../components/SEO.astro';
-import Header from '../components/Header.astro';
-import Footer from '../components/Footer.astro';
-import { site } from '../config/site';
-import Notice from '../components/Notice.astro';
-import Toast from '../components/Toast.astro';
-import { getShopSettings } from '../lib/server/settings';
-import { getCartCount } from '../lib/server/cart';
+import '@/styles/global.css';
+import SEO from '@/components/SEO.astro';
+import Header from '@/components/Header.astro';
+import Footer from '@/components/Footer.astro';
+import { site } from '@/config/site';
+import Notice from '@/components/Notice.astro';
+import Toast from '@/components/Toast.astro';
+import { getShopSettings } from '@/lib/server/settings';
+import { getCartCount } from '@/lib/server/cart';
 
 type Props = import('astro/types').ComponentProps<typeof SEO>;
 const props = Astro.props;
